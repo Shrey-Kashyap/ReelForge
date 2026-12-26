@@ -1,0 +1,413 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #101213;
+  color: #f6f6f1;
+  font:
+    15px/1.5 Inter,
+    Arial,
+    sans-serif;
+  color-scheme: dark;
+}
+button,
+a,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+a {
+  text-decoration: none;
+  color: #d5fa82;
+}
+a:hover {
+  text-decoration: underline;
+}
+button,
+.logo,
+header,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+button {
+  display: inline-flex;
+  cursor: pointer;
+  background: #242728;
+  border: 1px solid #393e40;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 550;
+  padding: 10px 15px;
+  transition: background 0.18s;
+}
+button:hover {
+  background: #34393b;
+}
+button:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+button svg {
+  width: 17px;
+  height: 17px;
+}
+button.green {
+  color: #151912;
+  background: #d4fa78;
+  border-color: transparent;
+}
+button.green:hover {
+  background: #e3ffa7;
+}
+header {
+  padding: 22px 0;
+  border-bottom: 1px solid #303334;
+  margin-bottom: 26px;
+  flex-wrap: wrap;
+}
+.logo {
+  color: white;
+  font-weight: 650;
+  letter-spacing: -0.8px;
+  font-size: 22px;
+  margin-right: auto;
+}
+header a:not(.logo) {
+  color: #b7bbba;
+  margin-right: 15px;
+}
+.home {
+  max-width: 1210px;
+  margin: auto;
+  padding: 0 5%;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 6%;
+  align-items: center;
+  padding: 24px 0 50px;
+}
+.hero h1 {
+  font-size: clamp(45px, 6.3vw, 96px);
+  line-height: 1;
+  letter-spacing: -0.069em;
+  margin: 30px 0;
+}
+.hero em {
+  font-family: Georgia, serif;
+  color: #d4fa78;
+  font-weight: 400;
+  letter-spacing: -0.065em;
+}
+.hero p {
+  font-size: 19px;
+  max-width: 440px;
+  line-height: 1.6;
+  margin: 25px 0 35px;
+}
+.hero button {
+  padding: 14px 22px;
+}
+.film {
+  max-width: 306px;
+  margin: auto;
+}
+.film .row {
+  justify-content: space-between;
+  margin-top: 13px;
+}
+small {
+  color: #c0c7c3;
+  letter-spacing: 1.4px;
+  font: 12px monospace;
+}
+video {
+  background: #08090a;
+  border-radius: 16px;
+  display: block;
+  width: 100%;
+  aspect-ratio: 9/16;
+  max-width: 320px;
+  border: 1px solid #383b40;
+}
+footer {
+  border-top: 1px solid #303334;
+  padding: 24px 0;
+  color: #c1c6c3;
+}
+p,
+span,
+label {
+  color: #abb3b3;
+}
+p {
+  max-width: 650px;
+}
+.row {
+  flex-wrap: wrap;
+}
+.shell {
+  display: grid;
+  grid-template-columns: 205px minmax(0, 1fr);
+  min-height: 100vh;
+}
+aside {
+  border-right: 1px solid #313435;
+  padding: 26px 16px;
+  background: #151819;
+}
+aside .logo {
+  margin: 0 0 36px 8px;
+}
+aside button {
+  background: none;
+  color: #bfc6c7;
+  border: none;
+  width: 100%;
+  margin: 2px 0;
+}
+.on {
+  background: #2b302a;
+  color: #daff8e;
+}
+.workspace {
+  max-width: 1250px;
+  padding: 0 4% 60px;
+  width: 100%;
+  margin: auto;
+  margin-top: 0;
+}
+.workspace header h2 {
+  margin: 0 auto 0 0;
+  letter-spacing: -0.8px;
+}
+h3 {
+  margin: 32px 0 15px;
+  font-weight: 550;
+}
+label {
+  display: block;
+  font-size: 13px;
+  margin: 15px 0;
+}
+input,
+select,
+textarea {
+  min-width: 0;
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  border-radius: 7px;
+  border: 1px solid #383d40;
+  background: #1b1e20;
+  color: #fff;
+  padding: 10px;
+  font-size: 15px;
+}
+input[type="checkbox"] {
+  display: inline;
+  width: auto;
+  accent-color: #d4fa78;
+}
+textarea {
+  min-height: 78px;
+  resize: vertical;
+}
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(245px, 1fr);
+  gap: 5%;
+  margin-top: 25px;
+}
+.inspector {
+  max-width: 330px;
+}
+.inspector video {
+  max-height: 400px;
+  width: auto;
+  max-width: 100%;
+  margin: auto;
+}
+.inspector p {
+  font-size: 13px;
+  text-align: center;
+}
+article {
+  padding: 16px 0;
+  border-top: 1px solid #323637;
+}
+article input,
+article select {
+  flex: 1;
+  margin: 0;
+}
+article .row {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+article button {
+  padding: 8px;
+}
+article textarea {
+  margin-top: 10px;
+}
+.form,
+.login {
+  max-width: 500px;
+}
+.login {
+  margin: 12vh auto;
+  padding: 20px;
+}
+.notice {
+  position: fixed;
+  z-index: 10;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #eef7d9;
+  color: #161a11;
+  max-width: 90%;
+  box-shadow: 0 4px 24px #0006;
+}
+.item {
+  width: 100%;
+  border: none;
+  background: none;
+  border-bottom: 1px solid #313435;
+  border-radius: 0;
+  justify-content: space-between;
+  text-align: left;
+  flex-wrap: wrap;
+}
+.item b {
+  flex: 1;
+  min-width: 145px;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-top: 25px;
+}
+.days div {
+  border: 1px solid #303438;
+  min-height: 95px;
+  padding: 6px;
+  font-size: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.days button {
+  padding: 3px;
+  font-size: 12px;
+  max-width: 100%;
+}
+.timeline > div {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  margin: 4px 0;
+}
+.timeline span {
+  width: 65px;
+}
+.timeline b {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 6px;
+  background: #28433f;
+  border-radius: 4px;
+  font: 12px monospace;
+}
+.timeline div:nth-child(odd) b {
+  background: #424052;
+}
+.editor video + .row {
+  margin: 15px 0;
+}
+@media (max-width: 800px) {
+  .shell,
+  .hero,
+  .editor {
+    display: block;
+  }
+  aside {
+    display: flex;
+    overflow: auto;
+    padding: 8px;
+    align-items: center;
+    gap: 5px;
+  }
+  aside .logo {
+    margin: 0;
+    font-size: 0;
+    gap: 0;
+  }
+  aside button {
+    width: auto;
+    white-space: nowrap;
+    padding: 10px;
+  }
+  .hero {
+    padding: 25px 0;
+  }
+  .hero h1 {
+    font-size: clamp(44px, 11vw, 68px);
+  }
+  .film {
+    margin: 40px auto 12px;
+  }
+  .hero p {
+    font-size: 17px;
+  }
+  .inspector {
+    margin: 24px auto;
+  }
+  .days {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .home header a:not(.logo) {
+    display: none;
+  }
+  .workspace header span {
+    order: 3;
+    width: 100%;
+  }
+  .editor video {
+    margin: auto;
+  }
+  button {
+    padding: 10px;
+  }
+  .row {
+    gap: 7px;
+  }
+  .hero button {
+    padding: 12px 16px;
+  }
+  .shell main {
+    min-width: 0;
+  }
+  .item span {
+    font-size: 12px;
+  }
+}
+audio {
+  width: 100%;
+  height: 35px;
+}
+.film {
+  width: 100%;
+}
+.film button {
+  font-size: 12px;
+  padding: 5px 10px;
+}

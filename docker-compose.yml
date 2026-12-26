@@ -1,0 +1,17 @@
+services:
+  agent:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+    environment:
+      AGENT_KEY: ${AGENT_KEY:?Set AGENT_KEY}
+      ORIGIN: ${ORIGIN:?Set ORIGIN}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+    volumes:
+      - ./models:/studio/models:ro
+    network_mode: host
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

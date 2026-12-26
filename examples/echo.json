@@ -1,0 +1,6 @@
+{"title":"An echo in the machine","brand":"Small systems","niche":"Software engineering","style":"Modern technology explainer","voice":"am_michael","speed":1,"music":false,"caption":"Highlight","description":"One order, two requests. A software design example.","sources":"https://docs.stripe.com/api/idempotent_requests","scenes":[
+{"label":"Two receipts","visual":"Network","text":"You tap buy once. Your inbox gets two receipts. How?"},
+{"label":"The lost reply","visual":"Signal","text":"The server saved your order, but its reply never reached your phone."},
+{"label":"Try again","visual":"Type","text":"Your phone tried again. The server saw a second order."},
+{"label":"One shared key","visual":"Network","text":"Now give that first tap a unique key. Reuse it on every retry."},
+{"label":"Order confirmed","visual":"Type","text":"The server can recognize the key and return the original receipt."}]}

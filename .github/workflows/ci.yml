@@ -1,0 +1,29 @@
+name: Studio checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: python scripts/check_secrets.py
+      - run: npm ci && npm test && npm run build && npm run setup
+      - run: python -m pip install -r services/render-agent/requirements.txt playwright && python -m playwright install --with-deps chromium
+      - run: python tests/unit/captions.py && python tests/video-quality/verify.py
+      - name: Local browser and rendering integration
+        run: |
+          npm run dev > /tmp/worker.log 2>&1 &
+          curl -fsS --retry 15 --retry-delay 2 --retry-connrefused http://127.0.0.1:8787/ >/dev/null
+          sh scripts/models.sh
+          python tests/integration/pipeline.py
+          python tests/e2e/studio.py
+      - run: npm audit --omit=dev --audit-level=high

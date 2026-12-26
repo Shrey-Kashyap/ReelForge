@@ -1,0 +1,6 @@
+*
+!services/
+!services/**
+!assets/
+!assets/**
+**/__pycache__/

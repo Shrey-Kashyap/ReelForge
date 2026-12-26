@@ -1,0 +1,16 @@
+{
+"History and civilizations":["Lead with a dated object and trace its ownership.","Historical illustration","Type","bf_emma",0.95,"Plain",true],
+"Science and technology":["Pose a testable prediction, show a mechanism and a counterexample.","Minimal educational","Network","af_heart",1.04,"Highlight",false],
+"Space and astronomy":["Open on scale, compare two distances, end with a human reference.","Cinematic documentary","Orbit","bm_george",0.94,"Plain",true],
+"Mythology and folklore":["Identify the tradition and tell one version, distinguishing legend from history.","Historical illustration","Stars","bf_emma",0.92,"Plain",true],
+"Psychology and philosophy":["Present a thought experiment with two possible interpretations.","Dark mystery","Type","am_michael",0.97,"Plain",false],
+"Business case studies":["Start with a decision and trace an observable tradeoff.","Modern technology explainer","Network","am_michael",1.05,"Highlight",false],
+"Educational explainers":["Demonstrate one concrete mistake and a worked correction.","Minimal educational","Type","af_heart",1,"Highlight",false],
+"Fictional horror stories":["Fiction only. Plant a sensory clue and reinterpret it in the last line.","Dark mystery","Signal","af_heart",0.93,"Highlight",true],
+"Travel and geography":["Follow one route from a landmark to a local detail.","Cinematic documentary","Stars","bf_emma",0.98,"Plain",true],
+"Productivity":["Show a bottleneck and a reversible experiment.","Minimal educational","Type","am_michael",1.09,"Highlight",false],
+"Software engineering":["Trace one input through a failing system and its fix.","Modern technology explainer","Network","bm_george",1.03,"Highlight",false],
+"Artificial intelligence":["Contrast model behavior with an explicit limitation.","Modern technology explainer","Signal","af_heart",1.01,"Plain",true],
+"Interesting facts":["Ask for a guess then explain a surprising measurement.","Animated storytelling","Orbit","af_heart",1.09,"Highlight",true],
+"Motivational storytelling":["Tell a clearly fictional setback through a small physical action.","Animated storytelling","Type","am_michael",0.99,"Plain",true]
+}
