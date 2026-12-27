@@ -21,6 +21,8 @@ with sync_playwright() as pw:
     page.get_by_text("Try demo").wait_for()
     page.screenshot(path="/tmp/home.png")
     click("Try demo")
+    click("Choose series")
+    click("Open editor")
     page.get_by_label("Narration 1", exact=True).fill("A different world")
     click("Undo")
     assert (

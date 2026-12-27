@@ -1,3 +1,5 @@
+import Tour from "./Tour";
+import echo from "../../examples/echo.json";
 import { ideas } from "../../packages/templates/topics";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -57,13 +59,16 @@ type Report = {
   description: string;
 };
 type Stats = { columnHeaders?: { name: string }[]; rows?: number[][] };
-const offline = location.protocol === "file:" || import.meta.env.MODE === "demo";
-const repo = import.meta.env.VITE_REPO_URL ?? "https://github.com/Shrey-Kashyap/ReelForge";
+const offline =
+  location.protocol === "file:" || import.meta.env.MODE === "demo";
+const repo =
+  import.meta.env.VITE_REPO_URL ?? "https://github.com/Shrey-Kashyap/ReelForge";
 const seed = project.parse({
   ...sample,
   description:
     "Fiction. A distress signal from a silent Earth. #SciFi #ShortFilm",
 });
+const films = [seed, project.parse(echo)];
 const nav = [
   "Dashboard",
   "Series",
@@ -101,6 +106,7 @@ const Logo = () => (
   </a>
 );
 function App() {
+  const [selectedFilm, selectFilm] = useState(0);
   const [status, setStatus] = useState("");
   const [second, flip] = useState(false);
   const [page, go] = useState("Home"),
@@ -160,10 +166,6 @@ function App() {
     if (data && !demo) localStorage.rfDraft = JSON.stringify(p);
   }, [p, demo, data]);
   function enter() {
-    if (offline) {
-      go("Home");
-      return;
-    }
     if (demo) {
       try {
         set(project.parse(JSON.parse(localStorage.rfDraft)));
@@ -174,7 +176,8 @@ function App() {
       R([]);
       B(false);
     }
-    go(data ? "Dashboard" : "Sign in");
+    go(offline ? "Home" : data ? "Dashboard" : "Sign in");
+    window.scrollTo(0, 0);
   }
   const jobs = data?.jobs || [],
     job = jobs.find((j) => j.id === selected);
@@ -224,7 +227,8 @@ function App() {
                   B(true);
                   U([]);
                   R([]);
-                  set(seed);
+                  selectFilm(Number(second));
+                  set(films[Number(second)]);
                   go("Studio");
                 }}
               >
@@ -253,7 +257,7 @@ function App() {
           &nbsp; / &nbsp; 03 &nbsp; Review and schedule
           <p>
             {offline
-              ? "Try both films and edit a sample storyboard. Rendering and publishing require the full studio."
+              ? "Explore the YouTube workflow from channel setup to analytics. Editing stays in this tab."
               : "Runs on your computer. Cloud storage has limits. YouTube may restrict uploads to private."}
           </p>
         </footer>
@@ -395,44 +399,283 @@ function App() {
       <p>No films here yet.</p>
     );
   const count = p.scenes.reduce((n, s) => n + s.text.split(/\s+/).length, 0);
+  const editor =
+    page === "Studio" ? (
+      <>
+        <div className="row">
+          <button
+            disabled={!past.length}
+            aria-label="Undo"
+            onClick={() => {
+              set(past.at(-1)!);
+              U(past.slice(0, -1));
+              R([p, ...future]);
+            }}
+          >
+            <Undo2 />
+          </button>
+          <button
+            disabled={!future.length}
+            aria-label="Redo"
+            onClick={() => {
+              set(future[0]);
+              R(future.slice(1));
+              U([...past, p]);
+            }}
+          >
+            <Redo2 />
+          </button>
+          <span>
+            {count} words · {demo ? "Sample project" : "Draft saved on device"}
+          </span>
+          {!demo && (
+            <>
+              <button onClick={() => render(true)}>Render preview</button>
+              <button className="green" onClick={() => render(false)}>
+                Export 1080p
+              </button>
+            </>
+          )}
+        </div>
+        <section className="editor">
+          <div>
+            <Field
+              label="Title"
+              value={p.title}
+              set={(title) => patch({ title })}
+            />
+            {!demo && (
+              <Field
+                label="Optional Ollama idea • replaces written scenes"
+                value={p.idea}
+                set={(idea) => patch({ idea })}
+              />
+            )}
+            {p.idea ? (
+              <p>
+                The model will generate a new script. Review the result before
+                scheduling.
+              </p>
+            ) : (
+              p.scenes.map((s, i) => (
+                <article key={i}>
+                  <div className="row">
+                    <small>{String(i + 1).padStart(2, "0")}</small>
+                    <input
+                      aria-label={"Scene " + (i + 1)}
+                      value={s.label}
+                      onChange={(e) => edit(i, { label: e.target.value })}
+                    />
+                    <select
+                      aria-label="Visual"
+                      value={s.asset || s.visual}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        edit(
+                          i,
+                          visuals.includes(v as typeof s.visual)
+                            ? {
+                                visual: v as typeof s.visual,
+                                asset: undefined,
+                              }
+                            : { asset: v },
+                        );
+                      }}
+                    >
+                      {visuals.map((v) => (
+                        <option key={v}>{v}</option>
+                      ))}
+                      {!demo &&
+                        data?.assets.map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.name}
+                          </option>
+                        ))}
+                    </select>
+                    <button
+                      aria-label="Remove scene"
+                      disabled={p.scenes.length === 1}
+                      onClick={() =>
+                        patch({
+                          scenes: p.scenes.filter((_, k) => k !== i),
+                        })
+                      }
+                    >
+                      <Trash2 />
+                    </button>
+                  </div>
+                  <textarea
+                    aria-label={"Narration " + (i + 1)}
+                    value={s.text}
+                    onChange={(e) => edit(i, { text: e.target.value })}
+                  />
+                  {!demo && (
+                    <button
+                      onClick={() =>
+                        act(async () => {
+                          const row = await api<{ id: string }>("jobs", {
+                            ...p,
+                            title: (p.title + " • scene " + (i + 1)).slice(
+                              0,
+                              100,
+                            ),
+                            channel: "",
+                            preview: true,
+                            idea: "",
+                            scenes: [s],
+                          });
+                          J(row.id);
+                          go("Calendar");
+                          L(true);
+                        })
+                      }
+                    >
+                      Render this scene
+                    </button>
+                  )}
+                </article>
+              ))
+            )}
+            {!p.idea && (
+              <button
+                disabled={p.scenes.length >= 16}
+                onClick={() =>
+                  patch({
+                    scenes: [
+                      ...p.scenes,
+                      { text: "", label: "Next scene", visual: "Auto" },
+                    ],
+                  })
+                }
+              >
+                <Plus />
+                Add scene
+              </button>
+            )}
+            <Field
+              label="Description"
+              value={p.description}
+              set={(description) => patch({ description })}
+            />
+            <Field
+              label="Source references"
+              value={p.sources}
+              set={(sources) => patch({ sources })}
+            />
+          </div>
+          <div className="inspector">
+            <video
+              controls
+              playsInline
+              src={demo && selectedFilm ? "/echo.mp4" : "/signal.mp4"}
+              poster={demo && selectedFilm ? "/echo.jpg" : "/cover.jpg"}
+            />
+            <p>Original sample · render to see edits</p>
+            <Field
+              label="Brand"
+              value={p.brand}
+              set={(brand) => patch({ brand })}
+            />
+            <Field
+              label="Scene pause (seconds)"
+              options={["0.2", "0.38", "0.6", "0.9"]}
+              value={p.pause}
+              set={(v) => patch({ pause: Number(v) })}
+            />
+            <label>
+              Pronunciation • name = spoken form
+              <textarea
+                key={p.title}
+                defaultValue={Object.entries(p.dictionary)
+                  .map(([k, v]) => k + "=" + v)
+                  .join("\n")}
+                onBlur={(e) =>
+                  patch({
+                    dictionary: Object.fromEntries(
+                      e.target.value
+                        .split("\n")
+                        .map((x) => x.split("=").map((v) => v.trim()))
+                        .filter((x) => x.length === 2 && x[0] && x[1]),
+                    ),
+                  })
+                }
+              />
+            </label>
+            {style}
+            {!demo && target}
+          </div>
+        </section>
+        {!p.idea && (
+          <section className="timeline">
+            <h3>Storyboard · estimated lengths</h3>
+            {["Visual", "Voice", "Music", "Caption"].map((k, i) => (
+              <div key={k}>
+                <span>{k}</span>
+                {p.scenes.map((s, j) => (
+                  <b key={j} style={{ flex: s.text.split(" ").length }}>
+                    {
+                      [s.visual, p.voice, p.music ? "Orbit" : "Off", p.caption][
+                        i
+                      ]
+                    }
+                  </b>
+                ))}
+              </div>
+            ))}
+          </section>
+        )}
+      </>
+    ) : null;
+  if (demo)
+    return (
+      <Tour
+        p={p}
+        films={films}
+        selected={selectedFilm}
+        choose={(i) => {
+          selectFilm(i);
+          set(films[i]);
+          U([]);
+          R([]);
+        }}
+        patch={patch}
+        exit={enter}
+      >
+        {editor}
+      </Tour>
+    );
   return (
     <div className="shell">
       {notice}
       <aside>
         <Logo />
-        {demo ? (
-          <button onClick={enter}>Exit demo</button>
-        ) : (
-          nav.map((n, i) => {
-            const Icon = icons[i];
-            return (
-              <button
-                key={n}
-                className={page === n ? "on" : ""}
-                onClick={() => {
-                  go(n);
-                  S(1);
-                  M("");
-                }}
-              >
-                <Icon />
-                {n}
-              </button>
-            );
-          })
-        )}
+        {nav.map((n, i) => {
+          const Icon = icons[i];
+          return (
+            <button
+              key={n}
+              className={page === n ? "on" : ""}
+              onClick={() => {
+                go(n);
+                S(1);
+                M("");
+              }}
+            >
+              <Icon />
+              {n}
+            </button>
+          );
+        })}
       </aside>
       <main className="workspace">
         <header>
           <h2>{page}</h2>
           <span>
-            {demo
-              ? "Demo • edits stay in this tab"
-              : data?.user.paused
-                ? "Queue paused"
-                : online
-                  ? "● Agent connected"
-                  : "○ Agent offline"}
+            {data?.user.paused
+              ? "Queue paused"
+              : online
+                ? "● Agent connected"
+                : "○ Agent offline"}
           </span>
           {page !== "Studio" && !demo && (
             <button className="green" onClick={() => go("Studio")}>
@@ -617,235 +860,7 @@ function App() {
             </section>
           </>
         )}
-        {page === "Studio" && (
-          <>
-            <div className="row">
-              <button
-                disabled={!past.length}
-                aria-label="Undo"
-                onClick={() => {
-                  set(past.at(-1)!);
-                  U(past.slice(0, -1));
-                  R([p, ...future]);
-                }}
-              >
-                <Undo2 />
-              </button>
-              <button
-                disabled={!future.length}
-                aria-label="Redo"
-                onClick={() => {
-                  set(future[0]);
-                  R(future.slice(1));
-                  U([...past, p]);
-                }}
-              >
-                <Redo2 />
-              </button>
-              <span>
-                {count} words ·{" "}
-                {demo ? "Sample project" : "Draft saved on device"}
-              </span>
-              {!demo && (
-                <>
-                  <button onClick={() => render(true)}>Render preview</button>
-                  <button className="green" onClick={() => render(false)}>
-                    Export 1080p
-                  </button>
-                </>
-              )}
-            </div>
-            <section className="editor">
-              <div>
-                <Field
-                  label="Title"
-                  value={p.title}
-                  set={(title) => patch({ title })}
-                />
-                {!demo && (
-                  <Field
-                    label="Optional Ollama idea • replaces written scenes"
-                    value={p.idea}
-                    set={(idea) => patch({ idea })}
-                  />
-                )}
-                {p.idea ? (
-                  <p>
-                    The model will generate a new script. Review the result
-                    before scheduling.
-                  </p>
-                ) : (
-                  p.scenes.map((s, i) => (
-                    <article key={i}>
-                      <div className="row">
-                        <small>{String(i + 1).padStart(2, "0")}</small>
-                        <input
-                          aria-label={"Scene " + (i + 1)}
-                          value={s.label}
-                          onChange={(e) => edit(i, { label: e.target.value })}
-                        />
-                        <select
-                          aria-label="Visual"
-                          value={s.asset || s.visual}
-                          onChange={(e) => {
-                            const v = e.target.value;
-                            edit(
-                              i,
-                              visuals.includes(v as typeof s.visual)
-                                ? {
-                                    visual: v as typeof s.visual,
-                                    asset: undefined,
-                                  }
-                                : { asset: v },
-                            );
-                          }}
-                        >
-                          {visuals.map((v) => (
-                            <option key={v}>{v}</option>
-                          ))}
-                          {data?.assets.map((a) => (
-                            <option key={a.id} value={a.id}>
-                              {a.name}
-                            </option>
-                          ))}
-                        </select>
-                        <button
-                          aria-label="Remove scene"
-                          disabled={p.scenes.length === 1}
-                          onClick={() =>
-                            patch({
-                              scenes: p.scenes.filter((_, k) => k !== i),
-                            })
-                          }
-                        >
-                          <Trash2 />
-                        </button>
-                      </div>
-                      <textarea
-                        aria-label={"Narration " + (i + 1)}
-                        value={s.text}
-                        onChange={(e) => edit(i, { text: e.target.value })}
-                      />
-                      {!demo && (
-                        <button
-                          onClick={() =>
-                            act(async () => {
-                              const row = await api<{ id: string }>("jobs", {
-                                ...p,
-                                title: (p.title + " • scene " + (i + 1)).slice(
-                                  0,
-                                  100,
-                                ),
-                                channel: "",
-                                preview: true,
-                                idea: "",
-                                scenes: [s],
-                              });
-                              J(row.id);
-                              go("Calendar");
-                              L(true);
-                            })
-                          }
-                        >
-                          Render this scene
-                        </button>
-                      )}
-                    </article>
-                  ))
-                )}
-                {!p.idea && (
-                  <button
-                    disabled={p.scenes.length >= 16}
-                    onClick={() =>
-                      patch({
-                        scenes: [
-                          ...p.scenes,
-                          { text: "", label: "Next scene", visual: "Auto" },
-                        ],
-                      })
-                    }
-                  >
-                    <Plus />
-                    Add scene
-                  </button>
-                )}
-                <Field
-                  label="Description"
-                  value={p.description}
-                  set={(description) => patch({ description })}
-                />
-                <Field
-                  label="Source references"
-                  value={p.sources}
-                  set={(sources) => patch({ sources })}
-                />
-              </div>
-              <div className="inspector">
-                <video
-                  controls
-                  playsInline
-                  src="/signal.mp4"
-                  poster="/cover.jpg"
-                />
-                <p>Original sample · render to see edits</p>
-                <Field
-                  label="Brand"
-                  value={p.brand}
-                  set={(brand) => patch({ brand })}
-                />
-                <Field
-                  label="Scene pause (seconds)"
-                  options={["0.2", "0.38", "0.6", "0.9"]}
-                  value={p.pause}
-                  set={(v) => patch({ pause: Number(v) })}
-                />
-                <label>
-                  Pronunciation • name = spoken form
-                  <textarea
-                    key={p.title}
-                    defaultValue={Object.entries(p.dictionary)
-                      .map(([k, v]) => k + "=" + v)
-                      .join("\n")}
-                    onBlur={(e) =>
-                      patch({
-                        dictionary: Object.fromEntries(
-                          e.target.value
-                            .split("\n")
-                            .map((x) => x.split("=").map((v) => v.trim()))
-                            .filter((x) => x.length === 2 && x[0] && x[1]),
-                        ),
-                      })
-                    }
-                  />
-                </label>
-                {style}
-                {!demo && target}
-              </div>
-            </section>
-            {!p.idea && (
-              <section className="timeline">
-                <h3>Storyboard · estimated lengths</h3>
-                {["Visual", "Voice", "Music", "Caption"].map((k, i) => (
-                  <div key={k}>
-                    <span>{k}</span>
-                    {p.scenes.map((s, j) => (
-                      <b key={j} style={{ flex: s.text.split(" ").length }}>
-                        {
-                          [
-                            s.visual,
-                            p.voice,
-                            p.music ? "Orbit" : "Off",
-                            p.caption,
-                          ][i]
-                        }
-                      </b>
-                    ))}
-                  </div>
-                ))}
-              </section>
-            )}
-          </>
-        )}
+        {page === "Studio" && editor}
         {page === "Calendar" && (
           <>
             <button onClick={() => L(!list)}>
@@ -1100,11 +1115,12 @@ function App() {
               JPEG, PNG or silent-use MP4 up to 20 MB. Choose the file in a
               scene’s visual menu.
             </p>
-            {data?.assets.map((a) => (
-              <article key={a.id}>
-                {a.name} · {a.origin} · {a.license}
-              </article>
-            ))}
+            {!demo &&
+              data?.assets.map((a) => (
+                <article key={a.id}>
+                  {a.name} · {a.origin} · {a.license}
+                </article>
+              ))}
             <h3>Included templates</h3>
             {styles.map((s) => (
               <button

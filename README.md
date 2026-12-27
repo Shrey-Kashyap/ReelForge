@@ -33,7 +33,7 @@ npm run dev
 
 Open **http://127.0.0.1:8787**. Sign in with OWNER_KEY from the generated private .dev.vars file. In a second terminal activate the same virtual environment and run **npm run agent**. Keep both processes running. The app stores local D1 and R2 data under .wrangler. Local rendering does not need a Cloudflare account. For Linux Docker Engine the agent can instead run with **docker compose --env-file .dev.vars up --build**. The host-network configuration expects Linux and a local Worker or a trusted remote ORIGIN.
 
-1. Click **Try demo** to edit a disposable copy. The player shows the original film until a real render is opened from Calendar.
+1. Click **Try demo** to explore Channel → Series → Studio → Review → Schedule → Analytics. Select a sample, edit its storyboard and download the script JSON and a calendar reminder. The player shows the original film. The demo never contacts YouTube, creates a publishing job or invents performance data.
 2. As owner, choose **Series**. Pick a niche or write your own. Reusing a series name updates it. Leave the idea blank for written scripts.
 3. In **Studio**, change the voice and captions. In **Assets**, record the source and license before uploading an image or short MP4. Select it from a scene menu. Clip audio is discarded.
 4. Render a scene or preview, then open the job in **Calendar**. Inspect the film, voice, captions, timing and diagnostics. Edit the cut for another pass. Export 1080p when ready.

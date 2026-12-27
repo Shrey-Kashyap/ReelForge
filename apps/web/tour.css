@@ -1,0 +1,267 @@
+.tour {
+  max-width: 1020px;
+  margin: auto;
+  padding: 0 32px 128px;
+  overflow-wrap: anywhere;
+}
+.tour header {
+  margin: 0;
+  padding: 18px 0;
+}
+.tour header small {
+  color: #d4fa78;
+}
+.tour nav {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 14px 0;
+  scrollbar-width: thin;
+}
+.tour nav button {
+  white-space: nowrap;
+  flex: 1;
+  justify-content: center;
+  background: none;
+  border: 0;
+  color: #aeb5b4;
+  gap: 8px;
+}
+.tour nav span {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid #474b4c;
+  border-radius: 50%;
+  font-size: 12px;
+}
+.tour nav button[aria-current],
+.tour nav button:hover {
+  background: #242b21;
+  color: #d4fa78;
+}
+.tour nav button[aria-current] span {
+  background: #d4fa78;
+  color: #111;
+  border-color: transparent;
+}
+.tour main {
+  margin-top: 20px;
+}
+.tour h1 {
+  font-size: clamp(27px, 4vw, 42px);
+  line-height: 1.15;
+  margin: 0 0 20px;
+  letter-spacing: -1.4px;
+  outline: none;
+}
+.tour h2 {
+  font-size: 20px;
+  letter-spacing: -0.45px;
+  margin: 24px 0 12px;
+}
+.tour p {
+  color: #bcc3c4;
+  line-height: 1.55;
+  margin: 8px 0 18px;
+}
+.tourGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 265px;
+  gap: 10%;
+  align-items: start;
+}
+.tourPreview {
+  text-align: center;
+  position: sticky;
+  top: 18px;
+}
+.tourPreview video {
+  max-width: 245px;
+  margin: 0 auto 12px;
+}
+.identity,
+.uploadPlan {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  padding: 17px 0;
+  border-block: 1px solid #343737;
+}
+.identity i {
+  background: #f22;
+  height: 28px;
+  width: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.identity span,
+.filmChoices span {
+  display: block;
+  font-size: 13px;
+}
+.identity b {
+  font-size: 17px;
+}
+.explain {
+  display: grid;
+  grid-template-columns: 23px 1fr;
+  gap: 5px 14px;
+}
+.explain svg {
+  color: #c3dc99;
+  width: 20px;
+}
+.explain p {
+  font-size: 14px;
+  margin-top: 3px;
+}
+.filmChoices,
+.tourFields,
+.metricList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.filmChoices button {
+  border-radius: 12px;
+  text-align: left;
+  background: #1c1e20;
+  padding: 15px;
+  gap: 16px;
+}
+.filmChoices button[aria-pressed="true"] {
+  border-color: #bada79;
+  background: #1e251c;
+}
+.filmChoices img,
+.uploadPlan img {
+  width: 68px;
+  border-radius: 6px;
+}
+.filmChoices b {
+  display: block;
+  font-size: 17px;
+  margin: 7px 0;
+}
+.filmChoices svg {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: #d4fa78;
+}
+.uploadPlan h2 {
+  margin: 5px 0;
+}
+.tour label {
+  font-size: 14px;
+}
+.tour input[type="datetime-local"] {
+  min-height: 46px;
+  max-width: 100%;
+  width: 100%;
+}
+.tour summary {
+  cursor: pointer;
+  padding: 16px 0;
+  color: #d4fa78;
+}
+.scriptLine,
+.metricList div {
+  border-top: 1px solid #363a3b;
+  padding: 14px 0;
+}
+.scriptLine p {
+  margin-bottom: 0;
+}
+.metricList div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tourBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  position: fixed;
+  z-index: 4;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  border-top: 1px solid #363b3b;
+  background: #151819;
+  padding: 16px max(16px, calc((100% - 956px) / 2))
+    calc(16px + env(safe-area-inset-bottom));
+}
+.tourBar button {
+  min-height: 44px;
+}
+.tourBar span {
+  font: 13px monospace;
+}
+@media (max-width: 800px) {
+  .tour {
+    padding: 0 16px 110px;
+  }
+  .tour header {
+    padding: 12px 0;
+  }
+  .tour .logo {
+    font-size: 18px;
+    gap: 7px;
+  }
+  .tour header small {
+    font-size: 10px;
+  }
+  .tour nav {
+    margin: 0 -16px;
+    padding: 10px 16px;
+  }
+  .tour nav button {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  .tour main {
+    margin-top: 14px;
+  }
+  .tourGrid,
+  .filmChoices,
+  .tourFields,
+  .metricList {
+    display: block;
+  }
+  .tourPreview {
+    position: static;
+    margin-top: 24px;
+  }
+  .tourPreview video {
+    max-width: 205px;
+  }
+  .filmChoices button {
+    width: 100%;
+    margin-bottom: 10px;
+    padding: 10px;
+  }
+  .filmChoices img {
+    width: 54px;
+  }
+  .tourBar button {
+    gap: 6px;
+  }
+  .tour .editor article input,
+  .tour .editor article select {
+    padding: 8px 5px;
+  }
+  .tour .editor article input {
+    flex: 1.45;
+  }
+}
+@media (max-width: 360px) {
+  .tourBar span,
+  .tour header small {
+    display: none;
+  }
+}
