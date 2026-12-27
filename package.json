@@ -4,6 +4,8 @@
   "description": "From an idea to an audience.",
   "scripts": {
     "test": "node --import tsx --test tests/unit/*.test.ts",
+    "build:demo": "tsc && vite build apps/web --mode demo --outDir ../demo/dist --emptyOutDir",
+    "deploy:demo": "wrangler deploy --config wrangler.demo.jsonc",
     "build": "tsc && vite build apps/web",
     "dev": "wrangler dev --ip 127.0.0.1 --port 8787",
     "setup": "python scripts/setup.py && wrangler d1 migrations apply DB --local",

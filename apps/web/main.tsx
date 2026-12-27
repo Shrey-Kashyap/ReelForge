@@ -57,7 +57,7 @@ type Report = {
   description: string;
 };
 type Stats = { columnHeaders?: { name: string }[]; rows?: number[][] };
-const offline = location.protocol === "file:";
+const offline = location.protocol === "file:" || import.meta.env.MODE === "demo";
 const repo = import.meta.env.VITE_REPO_URL ?? "https://github.com/Shrey-Kashyap/ReelForge";
 const seed = project.parse({
   ...sample,
@@ -219,6 +219,7 @@ function App() {
                 </button>
               )}
               <button
+                className={offline ? "green" : undefined}
                 onClick={() => {
                   B(true);
                   U([]);
@@ -251,8 +252,9 @@ function App() {
           01 &nbsp; Write the scenes &nbsp; / &nbsp; 02 &nbsp; Render locally
           &nbsp; / &nbsp; 03 &nbsp; Review and schedule
           <p>
-            Runs on your computer. Cloud storage has limits. YouTube may
-            restrict uploads to private.
+            {offline
+              ? "Try both films and edit a sample storyboard. Rendering and publishing require the full studio."
+              : "Runs on your computer. Cloud storage has limits. YouTube may restrict uploads to private."}
           </p>
         </footer>
       </main>

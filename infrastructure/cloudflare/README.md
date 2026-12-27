@@ -1,3 +1,11 @@
+# Public interactive demo without a database
+
+In Cloudflare Workers & Pages select Create application, then GitHub. Connect only Shrey-Kashyap/ReelForge. Select main and keep the repository root. Use the Worker name **reelforge**, build command **npm run build:demo**, deploy command **npm run deploy:demo**, and NODE_VERSION **24** in the build environment. Disable non-production branch builds. Do not provide secrets. Confirm the deploy command before deploying. The default Wrangler file is for the full studio and requires separate resources.
+
+For a manual build, run npm ci, npm run build:demo and npx wrangler deploy --config wrangler.demo.jsonc --dry-run. After signing in to the intended Cloudflare account, npm run deploy:demo publishes just the demo. Never use this command against an existing full studio. Verify both videos, Try demo and Exit demo. No API, agent, Google account, cron, D1, R2 or custom domain is needed.
+
+To upgrade this Worker to the owner studio, prepare the resources below and change the production build and deploy commands to npm run build and npx wrangler deploy. Update or disable the demo deployment first so later pushes cannot replace your studio.
+
 # Single-owner deployment
 
 Use local mode to avoid cloud billing risk. Remote deployment uses a Free Worker with static assets, a D1 database, five-minute Cron and a **private R2 bucket**. Cloudflare may require payment details for R2 and charge for excess operations or storage. Do not enable billing as part of setup. If R2 is unavailable within your approved setup, stay local. D1 and R2 local emulation work without signup.
