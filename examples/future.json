@@ -1,0 +1,22 @@
+{
+  "title": "The Message from Tomorrow",
+  "brand": "ReelForge",
+  "niche": "Fictional horror stories",
+  "style": "Cinematic documentary",
+  "mediaMode": "AI images",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "music": true,
+  "caption": "Plain",
+  "duration": 45,
+  "description": "Fiction. An impossible notification changes one ordinary morning.",
+  "continuity": "One ordinary modern apartment overlooking a city at golden dawn, honey oak table beside a floor-to-ceiling window, black smartphone with charcoal case, one dark-haired South Asian adult in a plain charcoal sweater, warm amber highlights and cool blue glass, subtle film grain, grounded photographic science fiction.",
+  "scenes": [
+    {"label":"A message from tomorrow","visual":"Auto","text":"My phone buzzed before sunrise. It was a message from my own number, timestamped tomorrow. Four words made my stomach drop.","prompt":"Extreme close shot of the same black phone face up on honey oak table next to glass. Morning sun streaks across scratched black glass. Hand resting near phone. Blank screen for clean composition.","motion":"Push in","delivery":"Intimate"},
+    {"label":"Impossible warning","visual":"Auto","text":"It said: stop. Don't go left. I glanced at the doorway. That was exactly where I had been about to walk.","prompt":"Over the same person's charcoal sweater shoulder, view of the raised phone in hand toward apartment hallway. Left doorway is ominous and dim. Same warm dawn light from the right.","motion":"Pan left","delivery":"Urgent"},
+    {"label":"Gravity breaks","visual":"Auto","text":"Then the phone pulled itself out of my hand. Slowly, as if someone on the other side of the glass was calling it home.","prompt":"Side angle, the same phone hovering just above the oak table, stretched open fingers below it, soft physical shadow and warm edge reflection. Window glass straight ahead. Frame the entire phone.","motion":"Pull back","delivery":"Wonder"},
+    {"label":"Something in the glass","visual":"Auto","text":"I reached for it. My fingers went straight through. On the window, a second version of me began to appear.","prompt":"Medium first-person shot of an outstretched hand near the floating phone at the glass, city behind it, a faint teal ghostly reflection of the same adult beginning to appear in the same sweater.","motion":"Push in","delivery":"Reflective"},
+    {"label":"The future self","visual":"Auto","text":"He looked older. Tired. Then he smiled and mouthed two words. Thank you. I understood: the warning had already worked.","prompt":"Close-up of the same man's transparent reflection on the glass looking directly at viewer, slightly older face with grateful relieved expression, phone hovering just to the left, dawn glints and blue city lights, shot reverse perspective.","motion":"Push in","delivery":"Intimate"},
+    {"label":"Choice","visual":"Auto","text":"The phone dropped gently onto the table. The notification vanished. For the first time that morning, I chose to turn right.","prompt":"Wide shot of the same empty oak table and phone returned face up, original morning sunlight across golden wood, person in charcoal sweater walking away to the right beyond the table, calm blue window, hopeful ending.","motion":"Pull back","delivery":"Reflective"}
+  ]
+}

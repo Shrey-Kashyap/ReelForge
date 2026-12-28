@@ -1,4 +1,5 @@
 from film import ROOT, render
+from providers import generate_media
 from pathlib import Path
 from PIL import Image
 import sys, os, threading, tempfile, requests, time, json, io
@@ -73,7 +74,12 @@ def work(base: str, key: str) -> bool:
                     img.thumbnail((1600, 1600))
                     media[asset] = img.convert("RGB")
             folder = Path(tmp)
+            provenance = generate_media(p, media, folder, print)
             report = render(p, folder, p["preview"], media, send)
+            for scene in p["scenes"]:
+                scene.pop("_renderAsset", None)
+            report["media"] = provenance
+            report["continuity"] = p.get("continuity", "")
             report["scenes"] = p["scenes"]
             report["title"] = p["title"]
             report["description"] = p["description"]

@@ -6,6 +6,27 @@
 
 [Science fiction sample](apps/web/public/signal.mp4) · [Software explainer](apps/web/public/echo.mp4) · [Run online](infrastructure/cloudflare/README.md) · [Limits and design](docs/design.md)
 
+## How to use ReelForge independently
+
+[**Manual and automated pipeline guide**](docs/how-to-use.md) — install, configure your own free-tier or local model, render manually, use Studio, set up recurring generation, and review output. No ChatGPT subscription required.
+
+Cinematic modes: AI images (Cloudflare FLUX or local ComfyUI), AI video (operator-configured ComfyUI MP4 workflow), and offline procedural graphics. Configure an authorized writing model and optionally a compatible speech server. The pipeline plans connected scenes, generates missing assets, narrates, edits and saves a reviewable MP4.
+
+After installing and configuring an image provider:
+
+```sh
+python services/render-agent/direct.py --project examples/future.json --out out/future-preview --preview
+python services/render-agent/direct.py --project examples/future.json --out out/future-final
+```
+
+With a writing model configured, generate a new story:
+
+```sh
+python services/render-agent/direct.py --idea "A letter arrives from tomorrow" --media-mode "AI images" --duration 45 --out out/tomorrow
+```
+
+AI image animation is not native motion video. Actual motion requires a video model and compatible hardware. Always review the result.
+
 ## Render a first film
 
 Use Linux or WSL with Python 3.12, FFmpeg 7 with ffprobe, libx264 and AAC, DejaVu fonts, curl and sha256sum. On Debian install ffmpeg, fonts-dejavu-core, libsndfile1, libgomp1 and python3-venv. Run from the repository root.
@@ -41,13 +62,14 @@ Open **http://127.0.0.1:8787**. Sign in with OWNER_KEY from the generated privat
 
 ### Optional local writing model
 
-Install Ollama separately, download a compatible local instruction model whose license you accept, and set OLLAMA_MODEL in the agent shell to its installed local name. Disable cloud inference in Ollama. Run its local server on 127.0.0.1:11434. The idea field requests a replacement storyboard, with two schema-validated attempts. Blank it to preserve written scenes. Scene timing is derived from actual speech. The duration choice is a writing target. Review any claims against the source material yourself.
+Install Ollama separately, download a compatible local instruction model whose license you accept, and set OLLAMA_MODEL in the agent shell to its installed local name. Disable cloud inference in Ollama. Run its local server on 127.0.0.1:11434. The idea field requests a replacement storyboard, with two schema-validated attempts. Alternatively configure a JSON-capable OpenAI-compatible script endpoint in the manual guide. Blank it to preserve written scenes. Scene timing is derived from actual speech. The duration choice is a writing target. Review any claims against the source material yourself.
 
 ## Verification
 
 ```sh
 npm test
 python tests/unit/captions.py
+python tests/unit/providers.py
 python tests/video-quality/verify.py
 python -m pip install playwright
 python -m playwright install chromium

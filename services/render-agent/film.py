@@ -12,6 +12,9 @@ RATE = 24000
 
 @lru_cache
 def engine():
+    # Disable optional ONNX Runtime platform telemetry for local narration.
+    import onnxruntime
+    onnxruntime.disable_telemetry_events()
     from kokoro_onnx import Kokoro
 
     return Kokoro(
@@ -39,15 +42,25 @@ def narrate(p, folder):
             sentence = sentence.replace(a, b)
             if len(sentence) > 600:
                 raise ValueError("Pronunciation expansion too long")
-        samples, sr = engine().create(
-            sentence,
-            voice=p["voice"],
-            speed=p["speed"],
-            lang="en-gb" if p["voice"].startswith("b") else "en-us",
-        )
+        cinematic = p.get("mediaMode", "Procedural") != "Procedural"
+        delivery = sc.get("delivery", "Natural")
+        multiplier, extra = {"Natural": (1, 0), "Urgent": (1.12, -.1), "Intimate": (.93, .15),
+                             "Reflective": (.88, .20), "Wonder": (.96, .12)}.get(delivery, (1, 0))
+        speed = min(1.35, max(.75, p["speed"] * (multiplier if cinematic else 1)))
+        pause = max(.15, min(1, p.get("pause", .38) + (extra if cinematic else 0)))
+        if cinematic and os.getenv("RF_TTS_PROVIDER", "kokoro") == "openai-compatible":
+            from providers import external_speech
+            samples, sr = external_speech(sentence, delivery, speed)
+        else:
+            if cinematic and os.getenv("RF_TTS_PROVIDER", "kokoro") != "kokoro":
+                raise ValueError("RF_TTS_PROVIDER must be kokoro or openai-compatible")
+            samples, sr = engine().create(sentence, voice=p["voice"], speed=speed,
+                lang="en-gb" if p["voice"].startswith("b") else "en-us")
         assert sr == RATE
+        if not len(samples) or not np.isfinite(samples).all():
+            raise ValueError("Narration returned invalid audio")
         n = len(samples)
-        length = math.ceil((n + RATE * p.get("pause", 0.38)) / 800)
+        length = math.ceil((n + RATE * pause) / 800)
         audio.append(np.pad(samples, (2400, length * 800 - n - 2400)))
         sc.update(start=start / 30, end=(start + length) / 30, frames=length)
         words = sc["text"].split()
@@ -461,6 +474,8 @@ def validate(movie):
 
 def compose(p, folder, duration, preview, media, progress):
     w = 540 if preview else 1080
+    cinematic = p.get("mediaMode", "Procedural") != "Procedural"
+    source_width = w if cinematic else 540
     progress("Rendering")
     cmd = [
         "ffmpeg",
@@ -472,7 +487,7 @@ def compose(p, folder, duration, preview, media, progress):
         "-pix_fmt",
         "rgb24",
         "-s",
-        "540x960",
+        f"{source_width}x{source_width * 16 // 9}",
         "-r",
         "30",
         "-i",
@@ -486,7 +501,8 @@ def compose(p, folder, duration, preview, media, progress):
         graph += f"[vo]asplit=2[key][dry];[2:a]atrim=duration={duration},volume=0.26,afade=in:d=0.5,afade=out:st={duration - 1.2}:d=1.2[bed];[bed][key]sidechaincompress=threshold=0.025:ratio=6:attack=12:release=350[duck];[dry][duck]amix=duration=first:normalize=0[m];[m]"
     else:
         graph += "[vo]"
-    graph += "loudnorm=I=-14:TP=-2:LRA=8,aresample=48000[out]"
+    target_lufs = -16 if cinematic else -14
+    graph += f"loudnorm=I={target_lufs}:TP=-2:LRA=8,aresample=48000[out]"
     movie = folder / "film.mp4"
     cmd += [
         "-filter_complex",
@@ -516,6 +532,11 @@ def compose(p, folder, duration, preview, media, progress):
     with sp.Popen(cmd, stdin=sp.PIPE) as proc:
         try:
             for i, sc in enumerate(p["scenes"]):
+                if cinematic:
+                    from cinematic import frames as cinema_frames
+                    for frame in cinema_frames(p, source_width, media):
+                        proc.stdin.write(frame)
+                    break
                 for frame in frames(p, sc, i, w, media):
                     proc.stdin.write(frame)
         finally:
@@ -526,7 +547,7 @@ def compose(p, folder, duration, preview, media, progress):
     report = validate(movie)
     scenes = p["scenes"]
     unique = len(set(sc["text"].strip().casefold() for sc in scenes))
-    visuals = len(set(sc.get("asset") or sc["visual"] for sc in scenes))
+    visuals = len(set(sc.get("_renderAsset") or sc.get("asset") or sc["visual"] for sc in scenes))
     cues = [(a, b) for sc in scenes for a, b, *_ in sc["chunks"]]
     report["checks"].update(
         captions=bool(cues)
@@ -534,12 +555,18 @@ def compose(p, folder, duration, preview, media, progress):
         and all(b <= c for (_, b), (c, _) in zip(cues, cues[1:])),
         distinct=unique == len(scenes),
     )
+    if cinematic:
+        target = p.get("duration", 45)
+        # A generated idea should be a reasonably complete film, not a rushed 6-second clip.
+        if p.get("idea"):
+            report["checks"]["storyDuration"] = target * .65 <= duration <= target * 1.45
+        report["checks"]["mediaCoverage"] = all((sc.get("_renderAsset") or sc.get("asset")) in media for sc in scenes)
     report["passQA"] = all(report["checks"].values())
     report["scores"] = {
         "narrative": round(
             100 * sum(3 <= len(sc["text"].split()) <= 28 for sc in scenes) / len(scenes)
         ),
-        "audio": max(0, round(100 - 6 * abs(-14 - report["lufs"]))),
+        "audio": max(0, round(100 - 6 * abs(target_lufs - report["lufs"]))),
         "visuals": round(100 * visuals / len(scenes)),
         "captions": round(100 * sum(0.35 <= b - a <= 3 for a, b in cues) / len(cues)),
         "originality": round(100 * unique / len(scenes)),
