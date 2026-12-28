@@ -55,3 +55,12 @@ test("only choose authorized available providers", async () => {
   assert.equal(await choose([provider(false), available]), available);
   await assert.rejects(() => choose([provider(false)]));
 });
+
+test("AI media is explicit and shot directions survive validation", () => {
+  assert.equal(project.parse(signal).mediaMode, "Procedural");
+  const p = project.parse({...signal, mediaMode: "AI video", continuity: "A single room", scenes: [{...signal.scenes[0], prompt: "Character opens a door", motion: "Push in", delivery: "Intimate"}]});
+  assert.equal(p.scenes[0].motion, "Push in");
+  assert.equal(p.scenes[0].delivery, "Intimate");
+  assert.equal(p.continuity, "A single room");
+  assert.equal(project.safeParse({...signal, mediaMode:"unapproved provider"}).success,false);
+});

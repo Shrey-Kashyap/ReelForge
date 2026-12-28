@@ -16,18 +16,26 @@ export const visuals = [
   "Stars",
   "Type",
 ] as const;
+export const mediaModes = ["Procedural", "AI images", "AI video"] as const;
+export const motions = ["Push in", "Pull back", "Pan left", "Pan right", "Locked"] as const;
+export const deliveries = ["Natural", "Urgent", "Intimate", "Reflective", "Wonder"] as const;
 const short = z.string().trim().min(1).max(100);
 export const scene = z.object({
   text: z.string().trim().min(1).max(320),
   label: short,
   visual: z.enum(visuals),
   asset: z.uuid().optional(),
+  prompt: z.string().max(1200).optional(),
+  motion: z.enum(motions).optional(),
+  delivery: z.enum(deliveries).optional(),
 });
 export const project = z.object({
   title: short,
   brand: short,
   niche: short,
   style: z.enum(styles),
+  mediaMode: z.enum(mediaModes).default("Procedural"),
+  continuity: z.string().max(1200).default(""),
   voice: z.enum(["af_heart", "am_michael", "bf_emma", "bm_george"]),
   speed: z.number().min(0.75).max(1.35),
   caption: z.enum(["Highlight", "Plain"]),
@@ -39,7 +47,7 @@ export const project = z.object({
   dictionary: z.record(short, short).default({}),
   preview: z.boolean().default(false),
   idea: z.string().max(250).default(""),
-  duration: z.number().int().min(15).max(60).default(30),
+  duration: z.number().int().min(15).max(60).default(45),
   audience: short.default("Curious adults"),
   mode: z.enum(["Manual", "Assisted", "Autopilot"]).default("Assisted"),
   time: z.iso.time({ precision: -1 }).default("18:00"),

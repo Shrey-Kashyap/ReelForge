@@ -333,6 +333,7 @@ app.post("/agent/:id/:step", async (c) => {
       .object({
         title: z.string(),
         description: z.string(),
+        continuity: z.string().max(1200).optional(),
         scenes: z.array(z.unknown()),
         checks: z.record(z.string(), z.boolean()),
         passQA: z.boolean(),
@@ -348,6 +349,7 @@ app.post("/agent/:id/:step", async (c) => {
       ...JSON.parse(old!),
       title: r.title,
       description: r.description,
+      ...(r.continuity !== undefined ? { continuity: r.continuity } : {}),
       scenes: r.scenes,
     });
     if (

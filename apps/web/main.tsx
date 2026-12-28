@@ -21,6 +21,9 @@ import {
   project,
   styles,
   visuals,
+  mediaModes,
+  motions,
+  deliveries,
   type Project,
 } from "../../packages/contracts";
 import { Field } from "../../packages/ui/Field";
@@ -57,6 +60,8 @@ type Report = {
   scenes: Project["scenes"];
   title: string;
   description: string;
+  continuity?: string;
+  media?: { scene: number; provider: string; model?: string; kind?: string; cacheHit?: boolean }[];
 };
 type Stats = { columnHeaders?: { name: string }[]; rows?: number[][] };
 const offline =
@@ -307,6 +312,10 @@ function App() {
   );
   const style = (
     <>
+      {!demo && <>
+        <Field label="Scene media" value={p.mediaMode} options={mediaModes} set={(v) => patch({ mediaMode: v as Project["mediaMode"] })} />
+        {p.mediaMode !== "Procedural" && <p>AI images use generated stills and cinematic camera movement. AI video requires a configured ComfyUI video workflow. Generation uses the provider on your render agent; it stops if unavailable.</p>}
+      </>}
       <Field
         label="Visual style"
         value={p.style}
@@ -446,11 +455,12 @@ function App() {
             />
             {!demo && (
               <Field
-                label="Optional Ollama idea • replaces written scenes"
+                label="Optional AI idea • replaces written scenes"
                 value={p.idea}
                 set={(idea) => patch({ idea })}
               />
             )}
+            {!demo && p.mediaMode !== "Procedural" && !p.idea && <label>Continuity bible (same cast, set, wardrobe and lighting)<textarea value={p.continuity} maxLength={1200} onChange={(e) => patch({ continuity: e.target.value })} /></label>}
             {p.idea ? (
               <p>
                 The model will generate a new script. Review the result before
@@ -509,6 +519,13 @@ function App() {
                     value={s.text}
                     onChange={(e) => edit(i, { text: e.target.value })}
                   />
+                  {!demo && p.mediaMode !== "Procedural" && (
+                    <>
+                      <label>Shot direction<textarea value={s.prompt ?? ""} maxLength={1200} onChange={(e) => edit(i, { prompt: e.target.value })} placeholder="Subject action, camera angle, continuity details" /></label>
+                      <Field label="Camera motion" options={motions} value={s.motion ?? "Push in"} set={(v) => edit(i, { motion: v as (typeof motions)[number] })} />
+                      <Field label="Delivery" options={deliveries} value={s.delivery ?? "Natural"} set={(v) => edit(i, { delivery: v as (typeof deliveries)[number] })} />
+                    </>
+                  )}
                   {!demo && (
                     <button
                       onClick={() =>
@@ -769,7 +786,7 @@ function App() {
                     set={(audience) => patch({ audience })}
                   />
                   <Field
-                    label="Recurring idea • needs local Ollama"
+                    label="Recurring idea • needs configured script model"
                     value={p.idea}
                     set={(idea) => patch({ idea })}
                   />
@@ -941,6 +958,7 @@ function App() {
                     </span>
                   ))}
                   <p>{rep.description}</p>
+                  {!!rep.media?.length && <details><summary>Generated media provenance</summary>{rep.media.map((m) => <p key={m.scene}>Scene {m.scene}: {m.kind ?? "Upload"} · {m.provider}{m.cacheHit ? " (cached)" : ""}</p>)}</details>}
                   {rep.scores && (
                     <details>
                       <summary>Editing heuristics</summary>
@@ -962,6 +980,7 @@ function App() {
                         ...review,
                         title: rep.title,
                         description: rep.description,
+                        continuity: rep.continuity ?? p.continuity,
                         idea: "",
                         scenes: rep.scenes,
                       });

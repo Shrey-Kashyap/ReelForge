@@ -17,8 +17,12 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
       - run: python scripts/check_secrets.py
       - run: npm ci && npm test && npm run build && npm run setup
+      - name: Validate the static Cloudflare demo preview without uploading
+        run: npm run preview:demo -- --dry-run
+        env:
+          WRANGLER_SEND_METRICS: 'false'
       - run: python -m pip install -r services/render-agent/requirements.txt playwright && python -m playwright install --with-deps chromium
-      - run: python tests/unit/captions.py && python tests/video-quality/verify.py
+      - run: python tests/unit/captions.py && python tests/unit/providers.py && python tests/video-quality/verify.py
       - name: Local browser and rendering integration
         run: |
           npm run dev > /tmp/worker.log 2>&1 &
