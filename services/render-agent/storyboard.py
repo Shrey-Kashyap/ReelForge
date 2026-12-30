@@ -2,7 +2,7 @@
 from pathlib import Path
 import json, subprocess as sp, sys, wave
 import numpy as np
-from scipy.signal import butter,sosfilt
+from scipy.signal import butter,sosfilt,resample_poly
 from parallel_shots import assemble
 
 def clock(f):
@@ -21,6 +21,9 @@ def render(plan,out):
         if not len(active): raise ValueError('Silent take')
         x=x[max(0,active[0]-1500):active[-1]+2400]
         x*=min(5,.115/np.sqrt(np.mean(x*x)))
+        if s.get('double'):
+            low=resample_poly(x,6,5)
+            x=np.pad(x,(0,len(low)-len(x)+1100))+.56*np.pad(low,(1100,0))
         if s.get('echo'):
             x=np.convolve(x,[1]+[0]*2800+[.23]+[0]*2100+[.1])
         n=int(np.ceil(len(x)/800))+s['pause']
@@ -59,11 +62,19 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     mix=np.concatenate(audio)
     rng=np.random.default_rng(77)
     wind=sosfilt(butter(2,140,fs=sr,output='sos'),rng.normal(size=len(mix)))
-    mix+=wind*.072+rng.normal(0,.002,len(mix))
+    mix+=wind*.032+rng.normal(0,.0007,len(mix))
     for f in impacts:
         j=f*800
         t=np.arange(min(len(mix)-j,sr*2))/sr
         mix[j:j+len(t)]+=.31*np.sin(2*np.pi*(47*t+2*(1-np.exp(-33*t))))*np.exp(-4*t)
+    if plan.get('heartbeat') and len(impacts)>=2:
+        j=impacts[0]*800
+        while j<impacts[-1]*800-sr:
+            t=np.arange(min(len(mix)-j,sr//2))/sr
+            for offset,gain in [(0,.11),(.18,.065)]:
+                u=np.maximum(t-offset,0)
+                mix[j:j+len(t)]+=gain*np.sin(2*np.pi*72*u)*np.exp(-24*u)
+            j+=int(sr*(1.04-.46*j/len(mix)))
     mix[-12000:]*=np.linspace(1,0,12000)
     with wave.open(str(out/'mix.wav'),'wb') as w:
         w.setparams((1,2,sr,0,'NONE','NONE'))
