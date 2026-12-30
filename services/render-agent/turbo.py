@@ -69,6 +69,9 @@ def render_turbo(project, folder, preview=False, progress=print):
     scenes = project["scenes"]
     if any(s.get("asset") for s in scenes):
         raise ValueError("Full MoneyPrinterTurbo jobs require stock footage. Remove uploads before rendering.")
+    if project.get("mediaMode") in ("AI images","AI video"):
+        from directed import render
+        return render(project,folder,preview,progress)
     genre = project.get("niche", "")
     slow = genre in ("Fictional horror stories", "Space and astronomy", "Psychology and philosophy")
     settings = mpt_settings()

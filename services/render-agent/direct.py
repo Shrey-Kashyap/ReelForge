@@ -22,6 +22,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--idea")
+    source.add_argument("--prompt", help="Generate a directed reel using Qwen, ComfyUI and MoneyPrinterTurbo")
     source.add_argument("--project", type=Path)
     parser.add_argument("--out", type=Path, required=True, help="New output directory")
     parser.add_argument("--media-mode", choices=MODES)
@@ -32,6 +33,11 @@ def main():
     if args.out.exists() and any(args.out.iterdir()):
         parser.error("Output directory is not empty; choose a fresh directory")
     p = dict(DEFAULT)
+    if args.prompt is not None:
+        if not args.prompt.strip():
+            parser.error("Enter a nonblank prompt")
+        args.idea = args.prompt
+        p.update(mediaMode="AI video",caption="Highlight",music=False)
     if args.idea:
         p["idea"] = args.idea
     else:
