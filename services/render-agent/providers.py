@@ -206,6 +206,60 @@ def take_quota(cache, provider):
         db.execute("INSERT INTO counts VALUES (?,?,1) ON CONFLICT(day,provider) DO UPDATE SET n=n+1", (day, provider))
 
 
+def mpt_settings():
+    base = service_url(os.getenv("RF_MPT_URL", "http://127.0.0.1:8080"), localhost_only=True)
+    if urlsplit(base).path:
+        raise ValueError("RF_MPT_URL must be a loopback origin without a path")
+    source = os.getenv("RF_MPT_SOURCE", "pexels")
+    if source not in ("pexels", "pixabay"):
+        raise ValueError("RF_MPT_SOURCE must be pexels or pixabay")
+    return base, source, os.getenv("RF_MPT_VOICE", "en-US-JennyNeural-Female")
+
+
+def moneyprinter_clip(settings, narration, terms, seconds):
+    """Use the pre-overlay footage only. Never follow a task-supplied host."""
+    base, source, voice = settings
+    token = os.getenv("RF_MPT_API_KEY")
+    headers = {"x-api-key": token} if token else {}
+    deadline = time.monotonic() + setting_int("RF_MPT_TIMEOUT", 300, 10, 1800)
+
+    def api(method, route, **kwargs):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise ValueError("MoneyPrinterTurbo timed out. Check local tasks before retrying.")
+        raw = request(method, base + route, headers=headers, timeout=min(60, remaining),
+                      cap=MAX_MEDIA if route.startswith("/tasks/") else 1_000_000, **kwargs)
+        if route.startswith("/tasks/"):
+            return raw
+        result = read_json(raw)
+        if result.get("status") != 200 or not isinstance(result.get("data"), dict):
+            raise ValueError("Invalid MoneyPrinterTurbo response")
+        return result["data"]
+
+    job = api("POST", "/api/v1/videos", json={
+        "video_subject": terms[0], "video_script": narration, "video_terms": terms,
+        "video_source": source, "video_aspect": "9:16", "video_count": 1,
+        "voice_name": voice, "video_clip_duration": seconds,
+        "subtitle_enabled": False, "bgm_type": "", "bgm_volume": 0,
+    })
+    task = job.get("task_id")
+    if not isinstance(task, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", task):
+        raise ValueError("Invalid MoneyPrinterTurbo task ID")
+    while True:
+        data = api("GET", "/api/v1/tasks/" + task)
+        if data.get("state") == 1:
+            clips = data.get("combined_videos")
+            if not isinstance(clips, list) or not clips or not isinstance(clips[0], str):
+                raise ValueError("MoneyPrinterTurbo returned no combined footage")
+            path = urlsplit(clips[0]).path
+            if not re.fullmatch(r"/tasks/" + task + r"/combined-[0-9]+[.]mp4", path):
+                raise ValueError("Unexpected MoneyPrinterTurbo artifact path")
+            return api("GET", path)
+        if data.get("state") != 4:
+            raise ValueError("MoneyPrinterTurbo task failed or returned unknown state")
+        time.sleep(2)
+
+
 def generate_media(project, media, folder, progress=print):
     """Generate missing scene media, caching private results and emitting provenance."""
     mode = project.get("mediaMode", "Procedural")
@@ -217,8 +271,11 @@ def generate_media(project, media, folder, progress=print):
     max_shots = setting_int("RF_MEDIA_MAX_SHOTS", 8, 1, 16)
     if len(missing) > max_shots:
         raise ValueError(f"This project needs {len(missing)} generated shots; agent limit is {max_shots}")
-    provider = os.getenv("RF_IMAGE_PROVIDER", "") if mode == "AI images" else "comfyui"
-    if missing and provider not in ("cloudflare", "comfyui"):
+    provider = os.getenv("RF_IMAGE_PROVIDER", "") if mode == "AI images" else os.getenv("RF_VIDEO_PROVIDER", "comfyui")
+    if missing and mode == "AI video" and provider not in ("comfyui", "moneyprinterturbo"):
+        raise ValueError("Set RF_VIDEO_PROVIDER=comfyui or moneyprinterturbo")
+    mpt = mpt_settings() if missing and mode == "AI video" and provider == "moneyprinterturbo" else None
+    if missing and mode == "AI images" and provider not in ("cloudflare", "comfyui"):
         raise ValueError("Set RF_IMAGE_PROVIDER=cloudflare or comfyui; no unconfigured fallback")
     workflow = workflow_bytes(mode) if missing and provider == "comfyui" else b""
     cache = Path(os.getenv("RF_MEDIA_CACHE", str(ROOT / "out" / "media-cache")))
@@ -238,12 +295,23 @@ def generate_media(project, media, folder, progress=print):
                   "No captions, watermarks, logos or written text in the picture. Keep important subjects in the central safe area.")[:2048]
         shot_seconds = max(3, min(16, (scene["frames"] + 29) // 30 if scene.get("frames") else round(len(scene["text"].split()) / 2.3 + .8)))
         key = hashlib.sha256(json.dumps([provider, mode, prompt, seed, shot_seconds, hashlib.sha256(workflow).hexdigest(), os.getenv("RF_CF_STEPS", "4")]).encode()).hexdigest()
+        if mpt:
+            terms = [t.strip() for t in scene.get("stockTerms", "").split(",") if t.strip()][:5]
+            if not terms:
+                terms = [scene.get("label") or project["title"]]
+            key = hashlib.sha256(json.dumps(["mpt-v1", mpt, scene["text"], terms, shot_seconds]).encode()).hexdigest()
         ext = ".mp4" if mode == "AI video" else ".jpg"
         path = cache / (key + ext)
         hit = path.exists()
         if not hit:
             take_quota(cache, provider)
-            raw = cloudflare_image(prompt, seed) if provider == "cloudflare" else comfy_media(prompt, seed, mode, workflow, shot_seconds)
+            if mpt:
+                progress(f"MoneyPrinterTurbo footage {i+1}/{len(project['scenes'])}")
+                raw = moneyprinter_clip(mpt, scene["text"], terms, shot_seconds)
+            elif provider == "cloudflare":
+                raw = cloudflare_image(prompt, seed)
+            else:
+                raw = comfy_media(prompt, seed, mode, workflow, shot_seconds)
             temp = cache / (key + "-" + uuid.uuid4().hex + ext)
             try:
                 if mode == "AI video":
@@ -265,6 +333,9 @@ def generate_media(project, media, folder, progress=print):
                 raise ValueError("Cached image exceeds size limit")
             media[asset] = validated_image(path.read_bytes())
         provenance.append({"scene": i+1, "provider": provider, "model": FLUX if provider == "cloudflare" else "operator workflow", "seed": seed, "cacheHit": hit, "kind": mode})
+        if mpt:
+            provenance[-1].update(model=mpt[1], kind="stock footage", terms=terms)
+            provenance[-1].pop("seed")
     return provenance
 
 
