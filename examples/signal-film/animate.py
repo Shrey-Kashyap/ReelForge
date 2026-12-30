@@ -132,6 +132,12 @@ sr=24000
 tracks=[]
 for i in range(5):
  fs,a=wavfile.read('scene-%d.wav'%i)
+ # The pinned Ryan take contains an ad-lib before the last sentence.
+ if i==4 and abs(len(a)/fs-8.96)<.02:
+  a=a[int(2.98*fs):]
+ if i in (0,3):
+  rate=1.32 if i==0 else 1.15
+  a=np.frombuffer(subprocess.check_output(['ffmpeg','-loglevel','error','-f','s16le','-ar',str(fs),'-ac','1','-i','pipe:0','-af','atempo='+str(rate),'-f','s16le','pipe:1'],input=a.tobytes()),dtype='<i2')
  a=a.astype(float);a/=max(1,np.max(abs(a)))
  # Gentle pitch contour and timing, with a separate beat for the last reveal.
  idx=np.flatnonzero(abs(a)>.018)
@@ -143,7 +149,7 @@ for i in range(5):
  pos=np.cumsum(contour)
  a=np.interp(np.arange(int(pos[-1])),pos,a)
  if i==4:
-  l=int(.25*len(a));r=int(.50*len(a))
+  l=int(.46*len(a));r=int(.54*len(a))
   k=l+np.argmin(np.convolve(abs(a[l:r]),np.ones(600),mode='same')[300:-300])+300
   a=np.r_[a[:k],np.zeros(int(.36*fs)),a[k:]]
 
@@ -162,14 +168,16 @@ for i,a in enumerate(tracks):
   cuts.append(int(candidates[np.argmin(env[candidates]+abs(candidates-target)*.004)]) if len(candidates) else int(target))
  boundaries[i]=np.asarray(cuts)/len(env)
  print(i,round(len(a)/sr,2),cuts,flush=True)
+if abs(len(tracks[4])/sr-7)<.65:
+ boundaries.update({0:[.27,.55,.795],1:[.29,.49,.69],2:[.265,.61,.79],3:[.33,.64],4:[.245,.45,.665]})
 voice=np.concatenate(tracks)
 t=np.arange(len(voice))/sr
 rng=np.random.default_rng(33);noise=rng.normal(size=len(t))
 air=sosfilt(butter(3,180,fs=sr,output='sos'),noise)
-mix=voice+air*.16+noise*.002
+mix=voice+air*.09+noise*.001
 for i,a in enumerate(tracks):
  start=sum(map(len,tracks[:i]));length=len(a)
- if i==2:mix[start:start+length]+=noise[start:start+length]*.016*np.exp(-np.arange(length)/sr/1.3)
+ if i==2:mix[start:start+length]+=noise[start:start+length]*.010*np.exp(-np.arange(length)/sr/1.3)
  if i in (1,3):
   u=start+length//2;mix[u:start+length]+=air[u:start+length]*.72*np.exp(-np.arange(start+length-u)/sr/.7)
 mix[-18000:]*=np.linspace(1,0,18000)
