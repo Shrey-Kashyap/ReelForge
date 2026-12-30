@@ -1,0 +1,14 @@
+{
+  "title": "The last signal from Earth",
+  "niche": "Space and astronomy",
+  "description": "An original fictional transmission from a deep-space probe.",
+  "duration": 30,
+  "idea": "",
+  "scenes": [
+    {"label":"Satellite", "stockTerms":"satellite orbiting Earth", "text":"Eleven years after Earth went silent, a weather satellite sent a message."},
+    {"label":"Storm", "stockTerms":"ocean storm satellite view", "text":"It was the same forecast it had broadcast every morning. Heavy rain over the Pacific."},
+    {"label":"Observatory", "stockTerms":"radio telescope night", "text":"Then the receiver picked up a second voice, barely louder than the static."},
+    {"label":"City lights", "stockTerms":"empty city street rain night", "text":"A child was counting the seconds between lightning and thunder."},
+    {"label":"Lightning", "stockTerms":"lightning night sky", "text":"On the count of four, she laughed. Someone down there was still watching the sky."}
+  ]
+}
