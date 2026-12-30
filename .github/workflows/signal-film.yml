@@ -2,7 +2,7 @@ name: Cinematic signal film
 on:
   push:
     branches: [feat/moneyprinterturbo-footage]
-    paths: ['.github/workflows/signal-film.yml']
+    paths: ['.github/workflows/signal-film.yml', 'examples/signal-film/animate.py']
   workflow_dispatch:
     inputs:
       voice_run:
