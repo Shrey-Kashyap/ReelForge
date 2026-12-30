@@ -5,11 +5,12 @@ import os
 import sys
 from pathlib import Path
 
-from film import ROOT, render
-from providers import generate_media, MODES
+from film import ROOT
+from turbo import render_turbo
+from providers import MODES
 
 sys.path.insert(0, str(ROOT / "services/content-engine"))
-from plan import generate
+from plan import generate, presets
 
 DEFAULT = dict(title="Untitled film", brand="ReelForge", niche="Fictional horror stories",
     style="Cinematic documentary", voice="af_heart", speed=.96, music=True, caption="Plain",
@@ -24,6 +25,7 @@ def main():
     source.add_argument("--project", type=Path)
     parser.add_argument("--out", type=Path, required=True, help="New output directory")
     parser.add_argument("--media-mode", choices=MODES)
+    parser.add_argument("--genre", choices=sorted(presets))
     parser.add_argument("--duration", type=int, choices=range(15, 61), metavar="15-60")
     parser.add_argument("--preview", action="store_true", help="540x960 export; generated assets are cached")
     args=parser.parse_args()
@@ -39,6 +41,8 @@ def main():
             parser.error("Invalid project JSON")
     if args.media_mode:
         p["mediaMode"]=args.media_mode
+    if args.genre:
+        p["niche"]=args.genre
     if args.duration:
         p["duration"]=args.duration
     if not 15 <= p["duration"] <= 60:
@@ -56,10 +60,8 @@ def main():
         if scene.get("asset"):
             parser.error("Direct CLI does not resolve Studio upload IDs; use Studio or generated assets")
     args.out.mkdir(parents=True, exist_ok=True)
-    print("Assets", flush=True)
-    media={}
-    provenance=generate_media(p,media,args.out)
-    report=render(p,args.out,args.preview,media)
+    report=render_turbo(p,args.out,args.preview)
+    provenance=report["media"]
     for scene in p["scenes"]:
         scene.pop("_renderAsset",None)
     (args.out/"storyboard.json").write_text(json.dumps(p,indent=2))
@@ -75,3 +77,4 @@ if __name__=="__main__":
     except ValueError as exc:
         print("Render stopped:",str(exc),file=sys.stderr)
         sys.exit(1)
+
