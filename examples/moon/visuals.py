@@ -77,6 +77,7 @@ def font(size,face='DejaVuSans-Bold'):
 def stamp(im,src,x,y,radius,openness=1):
     if openness<=0:return
     n=int(radius*2)
+    if n<2:return
     sprite=src.resize((n,n),Image.Resampling.BILINEAR)
     if openness<1:
         mask=Image.new('L',(n,n))
