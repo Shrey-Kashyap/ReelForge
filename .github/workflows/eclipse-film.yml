@@ -33,7 +33,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [[ "$VOICE_RUN" =~ ^[0-9]+$ ]] || exit 1
-          gh run watch "$VOICE_RUN" --exit-status --interval 30
+          gh run watch "$VOICE_RUN" --exit-status --interval 15
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
