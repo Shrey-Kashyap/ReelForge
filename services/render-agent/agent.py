@@ -1,7 +1,6 @@
-from film import ROOT, render
-from providers import generate_media
+from film import ROOT
+from turbo import render_turbo
 from pathlib import Path
-from PIL import Image
 import sys, os, threading, tempfile, requests, time, json, io
 
 sys.path.insert(0, str(ROOT / "services/content-engine"))
@@ -59,26 +58,8 @@ def work(base: str, key: str) -> bool:
             if p["idea"]:
                 p = generate(p)
             send("Assets")
-            media = {}
-            for sc in p["scenes"]:
-                if asset := sc.get("asset"):
-                    raw = call("asset/" + asset, method="GET").content
-                    if raw[4:8] == b"ftyp":
-                        clip = Path(tmp) / (asset + ".mp4")
-                        clip.write_bytes(raw)
-                        media[asset] = clip
-                        continue
-                    img = Image.open(io.BytesIO(raw), formats=["JPEG", "PNG"])
-                    if img.width * img.height > 20000000:
-                        raise ValueError("Image exceeds 20 megapixels")
-                    img.thumbnail((1600, 1600))
-                    media[asset] = img.convert("RGB")
             folder = Path(tmp)
-            provenance = generate_media(p, media, folder, print)
-            report = render(p, folder, p["preview"], media, send)
-            for scene in p["scenes"]:
-                scene.pop("_renderAsset", None)
-            report["media"] = provenance
+            report = render_turbo(p, folder, p["preview"], send)
             report["continuity"] = p.get("continuity", "")
             report["scenes"] = p["scenes"]
             report["title"] = p["title"]
@@ -112,3 +93,4 @@ if __name__ == "__main__":
                 time.sleep(15)
         except requests.RequestException:
             time.sleep(20)
+
