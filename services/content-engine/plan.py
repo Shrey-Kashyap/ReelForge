@@ -66,6 +66,13 @@ Write natural, speakable lines with varied sentence length, pauses, and emotiona
 Provide one continuity bible describing exact wardrobe, age/appearance (fictional person), props, time, lighting, location, color and framing. Repeat crucial details in each scene prompt and specify concrete subject action, perspective, spatial relation to previous shot and physical movement; not a list of adjectives. No text inside generated imagery.
 Choose motion and delivery from the schema. Prefer varied rhythm, not identical cuts. Include sensory detail. If fictional mark description Fiction. Do not invent factual claims, citations or hashtags. For factual stories use only supplied references: {p.get("sources", "")}.
 Return ONLY JSON matching the schema, no markdown."""
+    if p.get("mediaMode") in ("AI video", "AI images"):
+        prompt += """
+English voice direction: spell out numbers, avoid symbols, standalone punctuation and stage directions.
+Give every scene a specific delivery. Shift from curiosity to tension to discovery, then let the ending breathe.
+Make the first sentence at most seven words. Describe one filmable action per shot, a camera position,
+one lighting source and a visual link to the previous shot. Keep physical effects consistent with scale,
+gravity and material. In factual reels, never invent evidence or fabricate quotations."""
     if provider == "openai-compatible":
         base = service_url(os.getenv("RF_SCRIPT_API_BASE", ""))
         token = os.getenv("RF_SCRIPT_API_KEY", "")

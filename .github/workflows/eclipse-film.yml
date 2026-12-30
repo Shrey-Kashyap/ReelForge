@@ -1,0 +1,65 @@
+name: The Blink film
+on:
+  push:
+    branches: [feat/moneyprinterturbo-footage]
+    paths: ['.github/workflows/eclipse-film.yml']
+  workflow_dispatch:
+    inputs:
+      voice_run:
+        description: Successful The Blink voice run ID
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      VOICE_RUN: ${{ inputs.voice_run || '52780960091' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          python -m pip install pillow numpy scipy soundfile
+      - name: Wait for the selected voice job
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$VOICE_RUN" =~ ^[0-9]+$ ]] || exit 1
+          gh run watch "$VOICE_RUN" --exit-status --interval 15
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.VOICE_RUN }}
+          name: eclipse-takes
+      - run: python examples/moon/visuals.py
+      - run: ffmpeg -loglevel error -i motion.mp4 -i mix.wav -c:v copy -af loudnorm=I=-15:TP=-2:LRA=7 -ar 48000 -c:a aac -b:a 192k Blink-master.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blink-master
+          path: Blink-master.mp4
+      - uses: actions/checkout@v4
+        with:
+          repository: harry0703/MoneyPrinterTurbo
+          ref: bcd9bdb78fa761ffbdb95edc864330a5a577e914
+          path: turbo
+          persist-credentials: false
+      - name: Assemble local motion and custom speech in MoneyPrinterTurbo
+        run: |
+          python -m pip install uv
+          cd turbo
+          uv run --frozen python cli.py --video-subject 'The Blink' --video-script 'The Blink from Earth' --video-source local --video-materials "$GITHUB_WORKSPACE/motion.mp4" --custom-audio-file "$GITHUB_WORKSPACE/mix.wav" --video-aspect 9:16 --video-clip-duration 60 --video-concat-mode sequential --no-subtitle-enabled --bgm-type none
+          film=$(find storage/tasks -name 'final-*.mp4' -print -quit)
+          test -s "$film"
+          ffmpeg -loglevel error -i "$film" -map 0:v:0 -map 0:a:0 -c:v copy -af loudnorm=I=-15:TP=-2:LRA=7 -ar 48000 -c:a aac -b:a 192k -movflags +faststart ../The-Blink.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blink-turbo
+          path: The-Blink.mp4

@@ -1,0 +1,41 @@
+name: Last Signal voice
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/moneyprinterturbo-footage]
+    paths: ['.github/workflows/signal-voice.yml']
+permissions:
+  contents: read
+jobs:
+  narration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update && sudo apt-get install -y sox libsox-dev
+          pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install qwen-tts==0.1.1
+      - name: Narrate the five original scenes
+        env:
+          HF_HUB_DISABLE_XET: '1'
+        run: |
+          python -u - <<'PY'
+          import json, torch, soundfile as sf
+          from qwen_tts import Qwen3TTSModel
+          torch.set_num_threads(4)
+          model=Qwen3TTSModel.from_pretrained("Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice",device_map="cpu",dtype=torch.float32,attn_implementation="eager")
+          for i,scene in enumerate(json.load(open("examples/last-signal.json"))["scenes"]):
+              waves,sr=model.generate_custom_voice(text=scene["text"],language="English",speaker="Ryan",max_new_tokens=180)
+              sf.write(f"scene-{i}.wav",waves[0],sr)
+              print(i,len(waves[0])/sr)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signal-narration
+          path: scene-*.wav

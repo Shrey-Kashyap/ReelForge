@@ -23,6 +23,7 @@ jobs:
           WRANGLER_SEND_METRICS: 'false'
       - run: python -m pip install -r services/render-agent/requirements.txt playwright && python -m playwright install --with-deps chromium
       - run: python tests/unit/captions.py && python tests/unit/providers.py && python tests/video-quality/verify.py
+      - run: python services/render-agent/test_directed.py && python services/render-agent/test_moneyprinter.py
       - name: Local browser and rendering integration
         run: |
           npm run dev > /tmp/worker.log 2>&1 &

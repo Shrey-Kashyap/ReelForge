@@ -1,0 +1,45 @@
+name: Eclipse directed voice
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/moneyprinterturbo-footage]
+    paths: ['.github/workflows/eclipse-voice.yml']
+permissions:
+  contents: read
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HF_HUB_DISABLE_XET: '1'
+      OMP_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update && sudo apt-get install -y sox libsox-dev
+          pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install scipy -r services/render-agent/voice-requirements.txt
+      - name: Record and align original science fiction
+        run: |
+          cat > scenes.json <<'JSON'
+          [
+            {"text":"The moon blinked.","delivery":"Wonder"},
+            {"text":"Every telescope on Earth went dark for a second.","delivery":"Urgent"},
+            {"text":"Then the stars came back. All except one.","delivery":"Intimate"},
+            {"text":"We thought something was blocking the light.","delivery":"Reflective"},
+            {"text":"Then it opened its other eye.","delivery":"Wonder"}
+          ]
+          JSON
+          python -u services/render-agent/directed.py < scenes.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eclipse-takes
+          path: |
+            scenes.json
+            take-*

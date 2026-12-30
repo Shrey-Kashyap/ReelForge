@@ -1,0 +1,47 @@
+name: Aahat Hindi narration
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/moneyprinterturbo-footage]
+    paths: ['.github/workflows/aahat.yml']
+permissions:
+  contents: read
+jobs:
+  narration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          sudo apt-get update && sudo apt-get install -y espeak-ng
+          pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install kokoro==0.9.4 soundfile 'transformers<5' misaki
+      - run: |
+          python - <<'PY'
+          from kokoro import KPipeline
+          import numpy as np, soundfile as sf,json
+          p=KPipeline(lang_code='h',repo_id='hexgrad/Kokoro-82M')
+          lines=[
+          ('रात के दो बजे, माँ ने रसोई से आवाज़ दी।',.97),
+          ('बेटा, ज़रा इधर आना।',.84),
+          ('मैंने बिस्तर से पैर नीचे रखा ही था,',1.02),
+          ('कि किसी ने मेरा टखना पकड़ लिया।',1.08),
+          ('मैंने झुक कर देखा।',.87),
+          ('पलंग के नीचे भी माँ थी।',.84),
+          ('उन्होंने मेरे कान में कहा,',.95),
+          ('चुप। मैंने भी सुना है।',.82),
+          ('तभी, ऊपर से आवाज़ आई।',.9),
+          ('मिल गई ना, माँ?',.78)]
+          json.dump([x[0] for x in lines],open('script.json','w'),ensure_ascii=False)
+          for i,(s,speed) in enumerate(lines):
+              wav=np.concatenate([a.numpy() for _,_,a in p(s,voice='hf_alpha' if i in (1,7,9) else 'hm_omega',speed=speed)])
+              sf.write(f'hi{i}.wav',wav,24000)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aahat
+          path: |
+            hi*.wav
+            script.json
