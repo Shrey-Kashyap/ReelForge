@@ -38,6 +38,7 @@ def verify(text, words, duration):
 
 def voice_worker():
     import torch
+    from scipy.signal import resample_poly
     import soundfile as sf
     from faster_whisper import WhisperModel
     from qwen_tts import Qwen3TTSModel
@@ -61,7 +62,7 @@ def voice_worker():
                 continue
             path = Path(f"take-{i}.wav")
             sf.write(path, samples, sr)
-            segments, _ = asr.transcribe(str(path), language="en", word_timestamps=True,
+            segments, _ = asr.transcribe(resample_poly(samples, 2, 3), language="en", word_timestamps=True,
                                         condition_on_previous_text=False)
             times = verify(text, [w for s in segments for w in s.words or []], len(samples)/sr)
             if times:
