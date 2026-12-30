@@ -4,7 +4,7 @@ import numpy as np
 
 from PIL import Image
 
-from cine import grade, motion, voice
+from cine import captions, grade, motion, sound, voice
 
 
 def tone(text, speed):
@@ -55,6 +55,23 @@ class PictureTests(unittest.TestCase):
         self.assertGreater(b, r)  # teal shadows
         with self.assertRaises(ValueError):
             grade.lut("nope")
+
+
+class SoundAndCaptionTests(unittest.TestCase):
+    def test_mix_is_bounded_and_keeps_length(self):
+        v = tone("one two three four five six", 1)
+        out = sound.mix(v, cuts=[0.0, 0.9], reveals=[1.2])
+        self.assertEqual(len(out), len(v))
+        self.assertLessEqual(np.abs(out).max(), 1)
+        self.assertEqual(out[-1], 0)
+
+    def test_chunks_and_lookup(self):
+        words = [(i * 0.3, i * 0.3 + 0.3, w, "build") for i, w in enumerate("We looked. Nothing moved at all".split())]
+        cues = captions.chunks(words)
+        self.assertEqual(cues[0][2], "We looked.")
+        track = captions.Track(cues)
+        self.assertEqual(track.at(0.1), cues[0])
+        self.assertIsNone(track.at(99))
 
 
 if __name__ == "__main__":

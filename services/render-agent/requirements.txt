@@ -4,3 +4,4 @@ pillow>=11,<14
 soundfile>=0.13,<1
 requests>=2.32.5,<3
 jsonschema>=4.23,<5
+scipy>=1.14,<2
