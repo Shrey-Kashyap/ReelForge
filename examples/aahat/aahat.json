@@ -1,0 +1,110 @@
+{
+  "lines": [
+    {
+      "wav": "hi0.wav",
+      "text": "रात के दो बजे, माँ ने रसोई से आवाज़ दी।",
+      "pause": 6,
+      "impact": false,
+      "dialogue": false,
+      "echo": false,
+      "image": "shot0.png",
+      "anchor": 0.74,
+      "zoom": [
+        1,
+        1.28
+      ]
+    },
+    {
+      "wav": "hi1.wav",
+      "text": "बेटा, ज़रा इधर आना।",
+      "pause": 15,
+      "impact": false,
+      "dialogue": true,
+      "echo": true
+    },
+    {
+      "wav": "hi2.wav",
+      "text": "मैंने बिस्तर से पैर नीचे रखा ही था,",
+      "pause": 3,
+      "impact": false,
+      "dialogue": false,
+      "echo": false,
+      "image": "shot1.png",
+      "anchor": 0.6,
+      "zoom": [
+        1.28,
+        1
+      ]
+    },
+    {
+      "wav": "hi3.wav",
+      "text": "कि किसी ने मेरा टखना पकड़ लिया।",
+      "pause": 15,
+      "impact": true,
+      "dialogue": false,
+      "echo": false
+    },
+    {
+      "wav": "hi4.wav",
+      "text": "मैंने झुक कर देखा।",
+      "pause": 9,
+      "impact": false,
+      "dialogue": false,
+      "echo": false
+    },
+    {
+      "wav": "hi5.wav",
+      "text": "पलंग के नीचे भी माँ थी।",
+      "pause": 22,
+      "impact": true,
+      "dialogue": false,
+      "echo": false,
+      "image": "shot2.png",
+      "anchor": 0.66,
+      "zoom": [
+        1,
+        1.35
+      ]
+    },
+    {
+      "wav": "hi6.wav",
+      "text": "उन्होंने मेरे कान में कहा,",
+      "pause": 5,
+      "impact": false,
+      "dialogue": false,
+      "echo": false
+    },
+    {
+      "wav": "hi7.wav",
+      "text": "चुप। मैंने भी सुना है।",
+      "pause": 23,
+      "impact": false,
+      "dialogue": true,
+      "echo": false
+    },
+    {
+      "wav": "hi8.wav",
+      "text": "तभी, ऊपर से आवाज़ आई।",
+      "pause": 13,
+      "impact": false,
+      "dialogue": false,
+      "echo": false
+    },
+    {
+      "wav": "hi9.wav",
+      "text": "मिल गई ना, माँ?",
+      "pause": 38,
+      "impact": true,
+      "dialogue": true,
+      "echo": true,
+      "image": "shot3.png",
+      "anchor": 0.5,
+      "zoom": [
+        1.42,
+        1.04
+      ],
+      "double": true
+    }
+  ],
+  "heartbeat": true
+}
