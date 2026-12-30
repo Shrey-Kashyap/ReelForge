@@ -2,7 +2,9 @@ import unittest
 
 import numpy as np
 
-from cine import voice
+from PIL import Image
+
+from cine import grade, motion, voice
 
 
 def tone(text, speed):
@@ -32,6 +34,27 @@ class VoiceTests(unittest.TestCase):
     def test_unknown_emotion(self):
         with self.assertRaises(ValueError):
             voice.phrases(dict(text="Hi", emotion="angry"), 0, 1)
+
+
+class PictureTests(unittest.TestCase):
+    def test_spring_overshoots_then_settles(self):
+        self.assertEqual(motion.spring(0), 0)
+        self.assertGreater(max(motion.spring(i / 60) for i in range(60)), 1.05)
+        self.assertAlmostEqual(motion.spring(3), 1, places=3)
+
+    def test_camera_never_leaves_source(self):
+        white = Image.new("RGB", (216, 384), "white")
+        for move in motion.Camera.MOVES:
+            cam = motion.Camera(move, 2, 1, hit=0.5, energy=1.5)
+            for i in range(60):
+                self.assertGreater(min(cam.frame(white, i / 30, 108, 192).getextrema()[0]), 250, move)
+
+    def test_grade_matrix(self):
+        gray = Image.new("RGB", (8, 8), (60, 60, 60))
+        r, _, b = gray.filter(grade.lut("teal_orange")).getpixel((0, 0))
+        self.assertGreater(b, r)  # teal shadows
+        with self.assertRaises(ValueError):
+            grade.lut("nope")
 
 
 if __name__ == "__main__":
