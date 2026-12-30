@@ -23,7 +23,7 @@ jobs:
       - run: |
           sudo apt-get update && sudo apt-get install -y sox libsox-dev
           pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
-          pip install -r services/render-agent/voice-requirements.txt
+          pip install scipy -r services/render-agent/voice-requirements.txt
       - name: Record and align original science fiction
         run: |
           cat > scenes.json <<'JSON'
