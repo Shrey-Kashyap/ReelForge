@@ -72,6 +72,11 @@ def render_turbo(project, folder, preview=False, progress=print):
     if project.get("mediaMode") in ("AI images","AI video"):
         from directed import render
         return render(project,folder,preview,progress)
+    if os.getenv("RF_ENGINE") == "cinematic":
+        from reel import render_project
+        looks = {"Fictional horror stories": "noir_cold", "History and civilizations": "warm_memory"}
+        project.setdefault("look", looks.get(project.get("niche"), "teal_orange"))
+        return render_project(project, folder, "mpt", preview, progress=progress)
     genre = project.get("niche", "")
     slow = genre in ("Fictional horror stories", "Space and astronomy", "Psychology and philosophy")
     settings = mpt_settings()

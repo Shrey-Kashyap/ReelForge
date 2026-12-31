@@ -1,4 +1,9 @@
+import json
+import os
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -72,6 +77,42 @@ class SoundAndCaptionTests(unittest.TestCase):
         track = captions.Track(cues)
         self.assertEqual(track.at(0.1), cues[0])
         self.assertIsNone(track.at(99))
+
+
+class RenderTests(unittest.TestCase):
+    def test_parallel_render_and_cache(self):
+        import reel
+        plan = dict(scenes=[dict(text="The moon blinked."), dict(text="Then it opened | its other eye.")])
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"RF_MEDIA_CACHE": tmp + "/cache"}):
+            def run():
+                return reel.render_project(plan, Path(tmp) / "out", "procedural", True, 2,
+                                           synth=tone, progress=lambda _: None)
+            report = run()
+            self.assertTrue(report["checks"]["sync"] and report["checks"]["portrait"], report)
+            self.assertTrue(report["media"][0]["reveals"])
+            shots = sorted(Path(tmp, "cache").glob("shot-*.mp4"))
+            stamps = [p.stat().st_mtime_ns for p in shots]
+            run()
+            self.assertEqual(stamps, [p.stat().st_mtime_ns for p in shots])
+
+    def test_stock_is_cached_and_quota_bounded(self):
+        import reel
+        plan = dict(title="t")
+        scene = dict(text="It opened | its eye.", stockTerms="moon, sky")
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"RF_MEDIA_DAILY_LIMIT": "1"}), \
+                patch.object(reel, "moneyprinter_clip", return_value=b"clip") as job:
+            cache = Path(tmp)
+            self.assertEqual(reel.stock(plan, scene, 2, cache), reel.stock(plan, scene, 2, cache))
+            job.assert_called_once()
+            self.assertNotIn("|", job.call_args.args[1])
+            self.assertEqual(job.call_args.args[2], ["moon", "sky"])
+            with self.assertRaises(ValueError):
+                reel.stock(plan, dict(text="Another line."), 2, cache)
+
+    def test_missing_media_is_an_error(self):
+        import reel
+        with self.assertRaises(ValueError):
+            reel.footage("local", dict(scenes=[dict(text="x")]), 0, 1, Path("."), Path("."))
 
 
 if __name__ == "__main__":

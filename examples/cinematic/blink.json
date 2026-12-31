@@ -1,0 +1,12 @@
+{
+  "title": "The Blink",
+  "look": "teal_orange",
+  "speaker": "am_michael",
+  "scenes": [
+    {"text": "At midnight, | the moon blinked.", "emotion": "surprise", "stockTerms": "full moon, night sky"},
+    {"text": "Every telescope on Earth went dark for one second.", "emotion": "tension", "stockTerms": "observatory telescope night"},
+    {"text": "Then the stars came back... | all except one.", "emotion": "whisper", "stockTerms": "milky way stars"},
+    {"text": "We thought something was blocking its light.", "emotion": "build", "stockTerms": "astronomer computer night"},
+    {"text": "Until it opened | its other eye!", "emotion": "surprise", "stockTerms": "eclipse, eye close up"}
+  ]
+}
