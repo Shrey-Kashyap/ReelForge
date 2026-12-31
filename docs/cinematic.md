@@ -10,6 +10,8 @@ sh scripts/models.sh
 sudo apt-get install fonts-dejavu-core fonts-noto-core   # noto is for Hindi captions
 ```
 
+Check the machine, including on Windows, with `python scripts/doctor.py`. Windows is not yet tested end to end.
+
 ## Render
 
 ```sh

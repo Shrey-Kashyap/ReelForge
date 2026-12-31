@@ -9,12 +9,24 @@ from cine.motion import spring
 COLORS = {"surprise": "#FFD23F", "whisper": "#BFD7FF", "tension": "#FFB4A2"}
 
 
+# First installed wins: Linux names, then Windows, then macOS.
+FONTS = {"latin": ("DejaVuSans-Bold.ttf", "arialbd.ttf", "Arial Bold.ttf"),
+         "devanagari": ("NotoSansDevanagari-Bold.ttf", "NirmalaB.ttf", "Nirmala.ttc", "Kohinoor.ttc")}
+
+
 def font_name(text):
+    script = "latin"
     if any("\u0900" <= c <= "\u097f" for c in text):
         if not features.check("raqm"):
-            raise ValueError("Hindi captions need Pillow built with libraqm")
-        return "NotoSansDevanagari-Bold.ttf"
-    return "DejaVuSans-Bold.ttf"
+            raise ValueError("Hindi captions need Pillow with complex text layout (libraqm)")
+        script = "devanagari"
+    for name in FONTS[script]:
+        try:
+            ImageFont.truetype(name, 20)
+            return name
+        except OSError:
+            continue
+    raise ValueError(f"No caption font found; install one of {', '.join(FONTS[script])}")
 
 
 def chunks(words, max_words=3, max_chars=16):
@@ -36,13 +48,10 @@ def chunks(words, max_words=3, max_chars=16):
 def sprite(text, style, width):
     size = round(width * (0.105 if style == "surprise" else 0.082))
     name = font_name(text)
-    try:
+    font = ImageFont.truetype(name, size)
+    while font.getlength(text) > width * 0.82 and size > 20:
+        size -= 2
         font = ImageFont.truetype(name, size)
-        while font.getlength(text) > width * 0.82 and size > 20:
-            size -= 2
-            font = ImageFont.truetype(name, size)
-    except OSError:
-        raise ValueError(f"Caption font {name} is not installed") from None
     stroke = max(2, size // 9)
     left, top, right, bottom = font.getbbox(text, stroke_width=stroke)
     im = Image.new("RGBA", (right - left + stroke * 2, bottom - top + stroke * 2), (0, 0, 0, 0))
