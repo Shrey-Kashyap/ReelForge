@@ -4,9 +4,9 @@
   "lang": "hi",
   "speaker": "hm_omega",
   "scenes": [
-    {"text": "रात के दो बजे, माँ ने रसोई से आवाज़ दी।", "emotion": "hook", "stockTerms": "dark kitchen night"},
+    {"text": "रात के दो बजे, माँ ने रसोई से आवाज़ दी।", "emotion": "hook", "stockTerms": "dark kitchen night", "ambience": "wind"},
     {"text": "मैंने बिस्तर से पैर नीचे रखा ही था, | कि किसी ने मेरा टखना पकड़ लिया।", "emotion": "surprise", "stockTerms": "dark bedroom feet"},
-    {"text": "मैंने झुक कर देखा। | पलंग के नीचे भी माँ थी।", "emotion": "surprise", "stockTerms": "under bed darkness"},
+    {"text": "मैंने झुक कर देखा। | पलंग के नीचे भी माँ थी।", "emotion": "surprise", "stockTerms": "under bed darkness", "ambience": "heartbeat"},
     {"text": "चुप। मैंने भी सुना है।", "emotion": "whisper", "stockTerms": "woman shadow"}
   ]
 }

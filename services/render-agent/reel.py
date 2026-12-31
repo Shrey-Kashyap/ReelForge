@@ -33,6 +33,13 @@ STORYBOARD_MOVES = {"Push in": "push", "Pull back": "pull", "Pan left": "left",
                     "Pan right": "right", "Locked": "push"}
 
 
+def language(plan):
+    """Devanagari lines get Hindi speech unless the plan says otherwise."""
+    if plan.get("lang"):
+        return plan["lang"]
+    return "hi" if any("\u0900" <= c <= "\u097f" for s in plan["scenes"] for c in s["text"]) else "en-us"
+
+
 def narrate(plan, synth):
     """Speak every scene and lay it on an exact 30 fps timeline."""
     scenes, audio, frame = [], [], 0
@@ -200,14 +207,19 @@ def render_project(plan, out, mode, preview=False, workers=None, base=ROOT, synt
     cache.mkdir(parents=True, exist_ok=True, mode=0o700)
     width = 540 if preview else 1080
     seed = int(plan.get("seed", 7))
-    lang = plan.get("lang", "en-us")
+    lang = language(plan)
+    unknown = {s["ambience"] for s in scenes if s.get("ambience")} - set(sound.AMBIENCE)
+    if unknown:
+        raise ValueError(f"Unknown ambience {sorted(unknown)}; choose from {sorted(sound.AMBIENCE)}")
     progress("Narration")
     synth = synth or voice.kokoro_synth(plan.get("speaker", "hm_omega" if lang == "hi" else "am_michael"), lang)
     speech, timeline = narrate(plan, synth)
     cuts = [s["start"] for s in timeline[1:]]
     reveals = [s["start"] + s["reveal"] for s in timeline if s["reveal"] is not None]
     sf.write(out / "voice.wav", speech, voice.RATE)
-    sf.write(out / "mix.wav", sound.mix(speech, cuts, reveals, seed), voice.RATE)
+    ambience = [(line["ambience"], s["start"], s["start"] + s["frames"] / FPS)
+                for line, s in zip(scenes, timeline) if line.get("ambience")]
+    sf.write(out / "mix.wav", sound.mix(speech, cuts, reveals, seed, ambience), voice.RATE)
 
     progress("Rendering")
     workers = max(1, min(workers or os.cpu_count() or 1, len(timeline), 8))

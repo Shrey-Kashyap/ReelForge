@@ -37,6 +37,32 @@ def whoosh(rng, seconds=0.45):
     return 0.10 * np.sin(np.pi * np.linspace(0, 1, n)) ** 2 * _noise(n, 500, 3500, rng)
 
 
+def wind(n, rng):
+    t = np.arange(n) / RATE
+    gust = 0.55 + 0.45 * np.sin(2 * np.pi * 0.17 * t) * np.sin(2 * np.pi * 0.047 * t + 1)
+    return 0.09 * _noise(n, 120, 900, rng) * gust
+
+
+def rain(n, rng):
+    drops = np.zeros(n)
+    drops[rng.integers(0, n, n // 400)] = rng.uniform(0.2, 1, n // 400)
+    drops = sosfilt(butter(2, (1500, 7000), "bandpass", fs=RATE, output="sos"), drops)
+    return 0.16 * drops + 0.012 * _noise(n, 2000, 9000, rng)
+
+
+def heartbeat(n, rng):
+    out = np.zeros(n)
+    t = np.arange(RATE // 4) / RATE
+    thump = 0.22 * np.sin(2 * np.pi * 62 * t) * np.exp(-22 * t)
+    for beat in np.arange(0, n / RATE, 0.95):
+        add(out, thump, beat)
+        add(out, 0.6 * thump, beat + 0.2)
+    return out
+
+
+AMBIENCE = {"wind": wind, "rain": rain, "heartbeat": heartbeat}
+
+
 def add(bed, clip, at):
     start = max(0, int(at * RATE))
     skip = max(0, -int(at * RATE))
@@ -59,10 +85,18 @@ def envelope(voice, attack=0.02, release=0.28):
     return np.repeat(out, block)[:len(voice)]
 
 
-def mix(voice, cuts=(), reveals=(), seed=7):
-    """Returns mono float audio the same length as voice."""
+def mix(voice, cuts=(), reveals=(), seed=7, ambience=()):
     rng = np.random.default_rng(seed)
+    """Mono float audio the same length as voice. ambience: (name, start seconds, end seconds)."""
     bed = drone(len(voice), rng)
+    for name, start, end in ambience:
+        if name not in AMBIENCE:
+            raise ValueError(f"Unknown ambience {name!r}; choose from {sorted(AMBIENCE)}")
+        clip = AMBIENCE[name](max(1, int((end - start) * RATE)), rng)
+        ramp = min(len(clip) // 2, RATE // 4)
+        clip[:ramp] *= np.linspace(0, 1, ramp)
+        clip[len(clip) - ramp:] *= np.linspace(1, 0, ramp)
+        add(bed, clip, start)
     for t in cuts:
         add(bed, whoosh(rng), t - 0.22)
     hits = np.zeros(len(voice))

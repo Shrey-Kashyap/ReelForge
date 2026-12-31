@@ -71,6 +71,16 @@ class SoundAndCaptionTests(unittest.TestCase):
         self.assertLessEqual(np.abs(out).max(), 1)
         self.assertEqual(out[-1], 0)
 
+    def test_ambience_and_hindi_detection(self):
+        import reel
+        v = np.zeros(sound.RATE * 2, np.float32)
+        plain = sound.mix(v)
+        for name in sound.AMBIENCE:
+            out = sound.mix(v, ambience=[(name, 0.5, 1.5)])
+            self.assertGreater(np.abs(out - plain).max(), 0.01, name)
+        self.assertEqual(reel.language(dict(scenes=[dict(text="चुप।")])), "hi")
+        self.assertEqual(reel.language(dict(scenes=[dict(text="Quiet.")])), "en-us")
+
     def test_chunks_and_lookup(self):
         words = [(i * 0.3, i * 0.3 + 0.3, w, "build") for i, w in enumerate("We looked. Nothing moved at all".split())]
         cues = captions.chunks(words)

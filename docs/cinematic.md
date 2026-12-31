@@ -34,9 +34,10 @@ With `--footage mpt`, dark, flat, frozen or repeated clips get one retake and ar
 | `text` | The line. Put `\|` where the reveal starts: suspense pause, voice lifts, camera hit, boom, flash. |
 | `emotion` | `hook`, `build`, `tension`, `whisper`, `surprise`, `calm` |
 | `stockTerms` | Comma-separated search words for this shot |
+| `ambience` | `wind`, `rain`, `heartbeat` for this scene |
 | `move` | `push`, `pull`, `left`, `right`, `rise` |
 | `look` (top level) | `teal_orange`, `noir_cold`, `warm_memory` |
-| `lang`, `speaker` | `en-us` / `am_michael`, or `hi` / `hm_omega` |
+| `lang`, `speaker` | `en-us` / `am_michael`, or `hi` / `hm_omega`. Hindi is detected from Devanagari text, including written Studio scenes |
 
 One reveal per reel, or two, lands harder than one in every line.
 
