@@ -23,6 +23,10 @@ python services/render-agent/reel.py my-reel.json out/mine
 
 Studio and `direct.py` stock jobs use this engine when `RF_ENGINE=cinematic` is set.
 
+## Fixing one shot
+
+With `--footage mpt`, dark, flat, frozen or repeated clips get one retake and are listed under `warnings` in `film.json` if still weak. To replace a shot you dislike, add `--redo 3` (scene number). Each fetch counts against the daily limit, and MoneyPrinterTurbo may return the same footage again. Scoring does not judge whether a clip matches the story.
+
 ## Writing a reel
 
 | Field | Meaning |

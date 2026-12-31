@@ -21,7 +21,7 @@ import numpy as np
 import soundfile as sf
 from PIL import Image, ImageDraw
 
-from cine import captions, grade, motion, sound, voice
+from cine import captions, grade, motion, quality, sound, voice
 from film import ROOT, backdrop, planet, stamp, validate
 from providers import moneyprinter_clip, mpt_settings, take_quota
 
@@ -61,16 +61,17 @@ def procedural(index, folder):
     return path
 
 
-def stock(plan, scene, seconds, cache):
+def stock(plan, scene, seconds, cache, take=0, fresh=False):
     """One MoneyPrinterTurbo job per scene, so the footage follows the line. Cached and quota-bounded."""
     settings = mpt_settings()
     terms = [t.strip() for t in scene.get("stockTerms", scene.get("terms", "")).split(",") if t.strip()][:5]
     terms = terms or [scene.get("label") or plan.get("title", "cinematic")]
+    terms = terms[take % len(terms):] + terms[: take % len(terms)]  # a retake leads with the next term
     text = scene["text"].replace("|", " ")
     clip = max(3, min(10, math.ceil(seconds)))
-    key = hashlib.sha256(json.dumps(["reel-v1", settings, text, terms, clip]).encode()).hexdigest()
+    key = hashlib.sha256(json.dumps(["reel-v1", settings, text, terms, clip, take]).encode()).hexdigest()
     path = cache / f"{key}.mp4"
-    if not path.exists():
+    if fresh or not path.exists():
         take_quota(cache, "moneyprinterturbo")
         part = path.with_suffix(".part")
         part.write_bytes(moneyprinter_clip(settings, text, terms, clip))
@@ -78,7 +79,25 @@ def stock(plan, scene, seconds, cache):
     return path
 
 
-def footage(mode, plan, index, seconds, base, cache):
+def review(plan, paths, timeline, cache):
+    """Check stock clips in story order. One retake per weak or repeated shot, then keep it and say so."""
+    seen, warnings = [], []
+    for i, path in enumerate(paths):
+        for attempt in (0, 1):
+            reasons, hashes = quality.inspect(path)
+            if any(quality.repeats(hashes, earlier) for earlier in seen):
+                reasons.append("repeats an earlier shot")
+            if not reasons or attempt:
+                break
+            path = stock(plan, plan["scenes"][i], timeline[i]["frames"] / FPS, cache, take=1)
+        if reasons:
+            warnings.append(f"Scene {i + 1}: {', '.join(reasons)}")
+        paths[i] = path
+        seen.append(hashes)
+    return warnings
+
+
+def footage(mode, plan, index, seconds, base, cache, fresh=False):
     scene = plan["scenes"][index]
     if scene.get("media"):
         path = (base / scene["media"]).resolve()
@@ -86,7 +105,7 @@ def footage(mode, plan, index, seconds, base, cache):
             raise ValueError(f"Scene {index + 1}: media must be an existing image or MP4/MOV")
         return path
     if mode == "mpt":
-        return stock(plan, scene, seconds, cache)
+        return stock(plan, scene, seconds, cache, fresh=fresh)
     if mode == "procedural":
         return procedural(index, cache)
     raise ValueError(f"Scene {index + 1} has no media; add it or pass --footage mpt|procedural")
@@ -169,7 +188,7 @@ def shot_path(job, cache):
     return cache / f"shot-{digest.hexdigest()}.mp4"
 
 
-def render_project(plan, out, mode, preview=False, workers=None, base=ROOT, synth=None, progress=print):
+def render_project(plan, out, mode, preview=False, workers=None, base=ROOT, synth=None, progress=print, redo=()):
     scenes = plan.get("scenes") or []
     if not 1 <= len(scenes) <= 16 or not all(0 < len(s.get("text", "").strip()) <= 320 for s in scenes):
         raise ValueError("Supply 1-16 scenes of 1-320 characters each")
@@ -194,14 +213,16 @@ def render_project(plan, out, mode, preview=False, workers=None, base=ROOT, synt
     workers = max(1, min(workers or os.cpu_count() or 1, len(timeline), 8))
     shots = [None] * len(timeline)
     context = multiprocessing.get_context("spawn")
-    with ThreadPoolExecutor(3) as fetch, ProcessPoolExecutor(workers, mp_context=context) as pool:
-        wanted = {fetch.submit(footage, mode, plan, i, s["frames"] / FPS, base, cache): i
-                  for i, s in enumerate(timeline)}
+    with ThreadPoolExecutor(3) as fetch:
+        paths = list(fetch.map(lambda i: footage(mode, plan, i, timeline[i]["frames"] / FPS, base, cache,
+                                                 fresh=i + 1 in redo), range(len(timeline))))
+    warnings = []
+    if mode == "mpt" and not any(s.get("media") for s in scenes):
+        warnings = review(plan, paths, timeline, cache)
+    with ProcessPoolExecutor(workers, mp_context=context) as pool:
         rendering = []
-        # Each shot starts rendering as soon as its own footage arrives.
-        for done in as_completed(wanted):
-            i = wanted[done]
-            job = [i, timeline[i], done.result(), look, width, seed, None]
+        for i, path in enumerate(paths):
+            job = [i, timeline[i], path, look, width, seed, None]
             job[6] = shots[i] = shot_path(job, cache)
             if not shots[i].exists():
                 rendering.append(pool.submit(render_shot, job))
@@ -223,7 +244,7 @@ def render_project(plan, out, mode, preview=False, workers=None, base=ROOT, synt
     progress("Quality Check")
     report = validate(movie)
     report["media"] = [dict(provider=mode, renderer="cinematic", look=look, narration="Kokoro",
-                            reveals=[round(t, 2) for t in reveals])]
+                            reveals=[round(t, 2) for t in reveals], warnings=warnings)]
     (out / "film.json").write_text(json.dumps(dict(project=plan, report=report), indent=2, ensure_ascii=False))
     return report
 
@@ -235,10 +256,13 @@ def main():
     parser.add_argument("--footage", choices=("local", "mpt", "procedural"), default="local")
     parser.add_argument("--preview", action="store_true", help="540x960")
     parser.add_argument("--workers", type=int)
+    parser.add_argument("--redo", type=int, action="append", default=[], metavar="SCENE",
+                        help="fetch new stock footage for this scene number; repeatable")
     args = parser.parse_args()
     try:
         plan = json.loads(args.plan.read_text(encoding="utf8"))
-        report = render_project(plan, args.out, args.footage, args.preview, args.workers, args.plan.resolve().parent)
+        report = render_project(plan, args.out, args.footage, args.preview, args.workers, args.plan.resolve().parent,
+                                redo=set(args.redo))
     except (ValueError, OSError, sp.SubprocessError) as exc:
         print("Render stopped:", exc, file=sys.stderr)
         return 1

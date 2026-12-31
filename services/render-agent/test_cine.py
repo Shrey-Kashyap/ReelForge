@@ -1,5 +1,6 @@
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,7 +10,7 @@ import numpy as np
 
 from PIL import Image
 
-from cine import captions, grade, motion, sound, voice
+from cine import captions, grade, motion, quality, sound, voice
 
 
 def tone(text, speed):
@@ -113,6 +114,33 @@ class RenderTests(unittest.TestCase):
         import reel
         with self.assertRaises(ValueError):
             reel.footage("local", dict(scenes=[dict(text="x")]), 0, 1, Path("."), Path("."))
+
+
+class FootageTests(unittest.TestCase):
+    def clip(self, folder, source):
+        path = Path(folder, f"{abs(hash(source))}.mp4")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", source, "-t", "3",
+                        "-pix_fmt", "yuv420p", str(path)], check=True)
+        return path
+
+    def test_scores_and_repeats(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            good = self.clip(tmp, "testsrc2=size=180x320")
+            black = self.clip(tmp, "color=black:size=180x320")
+            reasons, hashes = quality.inspect(good)
+            self.assertEqual(reasons, [])
+            self.assertIn("too dark", quality.inspect(black)[0])
+            self.assertTrue(quality.repeats(hashes, hashes))
+
+    def test_weak_clip_gets_one_retake(self):
+        import reel
+        with tempfile.TemporaryDirectory() as tmp:
+            good = self.clip(tmp, "testsrc2=size=180x320")
+            paths = [self.clip(tmp, "color=black:size=180x320")]
+            with patch.object(reel, "stock", return_value=good) as retake:
+                self.assertEqual(reel.review(dict(scenes=[{}]), paths, [dict(frames=90)], Path(tmp)), [])
+            retake.assert_called_once()
+            self.assertEqual(paths, [good])
 
 
 if __name__ == "__main__":
