@@ -43,6 +43,10 @@ export RF_COMFY_VIDEO_WORKFLOW="$HOME/workflows/portrait-api.json"
 
 Review film.mp4, quality.json, the caption files and plan.json. The plan and voice takes contain project text or audio. Keep them private. Automated checks test delivery properties, not visual continuity, emotion or factual truth. Manual review remains necessary. The Last Signal demo workflow uses bespoke animation and a smaller Qwen model. It is separate from this prompt runtime.
 
+## Cinematic reels (no GPU)
+
+Emotional voiceover with suspense pauses and reveals, colour grading, physics camera, sound design and large captions, over MoneyPrinterTurbo footage or your own clips. See [the cinematic guide](docs/cinematic.md).
+
 ## Stock reels with MoneyPrinterTurbo
 
 The stock route in the direct CLI and connected Studio render agent requires [MoneyPrinterTurbo](https://github.com/harry0703/MoneyPrinterTurbo). Each film uses a single upstream job for stock footage, narration, transitions, subtitles and final assembly. ReelForge normalizes audio, exports 30 fps H.264/AAC, prepares caption and voice files, and checks delivery quality. No silent fallback. This section supersedes older provider instructions for these two entry points.
