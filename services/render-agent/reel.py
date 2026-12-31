@@ -11,6 +11,7 @@ import json
 import math
 import multiprocessing
 import os
+import secrets
 import subprocess as sp
 import sys
 import tempfile
@@ -23,7 +24,8 @@ from PIL import Image, ImageDraw
 
 from cine import captions, grade, motion, quality, sound, voice
 from film import ROOT, backdrop, planet, stamp, validate
-from providers import moneyprinter_clip, mpt_settings, take_quota
+from providers import (comfy_media, comfy_upload, moneyprinter_clip, mpt_settings, setting_int, take_quota,
+                       workflow_bytes)
 
 FPS = 30
 SPF = voice.RATE // FPS  # audio samples per video frame
@@ -86,10 +88,46 @@ def stock(plan, scene, seconds, cache, take=0, fresh=False):
     return path
 
 
+def generated(plan, index, seconds, base, cache, fresh=False):
+    """One ComfyUI shot. With a reference image it is image-to-video, so a character keeps one face."""
+    scene = plan["scenes"][index]
+    name = scene.get("character")
+    person = plan.get("characters", {}).get(name, {}) if name else {}
+    if name and not person.get("image"):
+        raise ValueError(f"Scene {index + 1}: add characters.{name}.image")
+    reference = scene.get("image") or person.get("image")
+    if reference:
+        reference = (base / reference).resolve()
+        if not reference.is_file() or reference.suffix.lower() not in IMAGES:
+            raise ValueError(f"Scene {index + 1}: reference must be an existing PNG or JPG")
+    workflow = workflow_bytes("AI video", "RF_COMFY_I2V_WORKFLOW" if reference else None)
+    if reference and b"{{IMAGE}}" not in workflow:
+        raise ValueError("RF_COMFY_I2V_WORKFLOW needs an {{IMAGE}} placeholder in its LoadImage node")
+    action = scene.get("action") or scene["text"].replace("|", " ")
+    prompt = ". ".join(x for x in (action, person.get("look"), plan.get("continuity"),
+                                   "vertical cinematic shot, no text or captions") if x)[:2048]
+    seed = int(hashlib.sha256(f"{plan.get('seed', 7)}:{name or index}".encode()).hexdigest()[:8], 16)
+    length = max(2, min(setting_int("RF_COMFY_SECONDS", 5, 2, 16), math.ceil(seconds)))
+    digest = hashlib.sha256(json.dumps([prompt, seed, length]).encode() + workflow)
+    if reference:
+        digest.update(reference.read_bytes())
+    path = cache / f"gen-{digest.hexdigest()}.mp4"
+    if fresh or not path.exists():
+        take_quota(cache, "comfyui")
+        image = comfy_upload(reference) if reference else None
+        part = path.with_suffix(".part")
+        part.write_bytes(comfy_media(prompt, secrets.randbits(32) if fresh else seed, "AI video",
+                                     workflow, length, image))
+        os.replace(part, path)
+    return path
+
+
 def review(plan, paths, timeline, cache):
     """Check stock clips in story order. One retake per weak or repeated shot, then keep it and say so."""
     seen, warnings = [], []
     for i, path in enumerate(paths):
+        if plan["scenes"][i].get("media"):
+            continue
         for attempt in (0, 1):
             reasons, hashes = quality.inspect(path)
             if any(quality.repeats(hashes, earlier) for earlier in seen):
@@ -111,15 +149,19 @@ def footage(mode, plan, index, seconds, base, cache, fresh=False):
         if not path.is_file() or path.suffix.lower() not in IMAGES + VIDEOS:
             raise ValueError(f"Scene {index + 1}: media must be an existing image or MP4/MOV")
         return path
+    if mode == "comfy":
+        return generated(plan, index, seconds, base, cache, fresh)
+    if scene.get("character"):
+        raise ValueError(f"Scene {index + 1}: characters need --footage comfy, or give the scene its own media")
     if mode == "mpt":
         return stock(plan, scene, seconds, cache, fresh=fresh)
     if mode == "procedural":
         return procedural(index, cache)
-    raise ValueError(f"Scene {index + 1} has no media; add it or pass --footage mpt|procedural")
+    raise ValueError(f"Scene {index + 1} has no media; add it or pass --footage mpt|comfy|procedural")
 
 
 def sources(path, count, width, height):
-    """Yield one source picture per output frame. Short clips loop."""
+    """Yield one source picture per output frame. Stock loops; generated acting holds its last frame."""
     big = (width * 6 // 5, height * 6 // 5)
     if path.suffix.lower() in IMAGES:
         with Image.open(path) as im:
@@ -132,7 +174,10 @@ def sources(path, count, width, height):
             yield still
         return
     graph = f"fps={FPS},scale={big[0]}:{big[1]}:force_original_aspect_ratio=increase,crop={big[0]}:{big[1]}"
-    cmd = ["ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist", "file", "-stream_loop", "-1",
+    loop = ["-stream_loop", "-1"]
+    if path.name.startswith("gen-"):  # a repeated head turn looks wrong
+        loop, graph = [], graph + ",tpad=stop_mode=clone:stop_duration=60"
+    cmd = ["ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist", "file", *loop,
            "-f", "mov", "-enable_drefs", "0", "-i", str(path), "-an", "-vf", graph,
            "-frames:v", str(count), "-pix_fmt", "rgb24", "-f", "rawvideo", "-"]
     with sp.Popen(cmd, stdout=sp.PIPE) as proc:
@@ -225,11 +270,11 @@ def render_project(plan, out, mode, preview=False, workers=None, base=ROOT, synt
     workers = max(1, min(workers or os.cpu_count() or 1, len(timeline), 8))
     shots = [None] * len(timeline)
     context = multiprocessing.get_context("spawn")
-    with ThreadPoolExecutor(3) as fetch:
+    with ThreadPoolExecutor(1 if mode == "comfy" else 3) as fetch:  # one GPU job at a time
         paths = list(fetch.map(lambda i: footage(mode, plan, i, timeline[i]["frames"] / FPS, base, cache,
                                                  fresh=i + 1 in redo), range(len(timeline))))
     warnings = []
-    if mode == "mpt" and not any(s.get("media") for s in scenes):
+    if mode == "mpt":
         warnings = review(plan, paths, timeline, cache)
     with ProcessPoolExecutor(workers, mp_context=context) as pool:
         rendering = []
@@ -265,11 +310,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("plan", type=Path)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--footage", choices=("local", "mpt", "procedural"), default="local")
+    parser.add_argument("--footage", choices=("local", "mpt", "comfy", "procedural"), default="local")
     parser.add_argument("--preview", action="store_true", help="540x960")
     parser.add_argument("--workers", type=int)
     parser.add_argument("--redo", type=int, action="append", default=[], metavar="SCENE",
-                        help="fetch new stock footage for this scene number; repeatable")
+                        help="fetch or generate new footage for this scene number; repeatable")
     args = parser.parse_args()
     try:
         plan = json.loads(args.plan.read_text(encoding="utf8"))

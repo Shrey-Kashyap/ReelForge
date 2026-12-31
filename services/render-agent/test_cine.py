@@ -2,7 +2,9 @@ import json
 import os
 import subprocess
 import tempfile
+import threading
 import unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
@@ -151,6 +153,58 @@ class FootageTests(unittest.TestCase):
                 self.assertEqual(reel.review(dict(scenes=[{}]), paths, [dict(frames=90)], Path(tmp)), [])
             retake.assert_called_once()
             self.assertEqual(paths, [good])
+
+
+class ComfyTests(unittest.TestCase):
+    def test_character_image_to_video(self):
+        import reel
+        calls = []
+        with tempfile.TemporaryDirectory() as tmp:
+            Image.new("RGB", (512, 896), "gray").save(Path(tmp, "maa.png"))
+            graph = {"1": {"class_type": "LoadImage", "inputs": {"image": "{{IMAGE}}"}},
+                     "2": {"class_type": "Text", "inputs": {"text": "{{PROMPT}}", "length": "{{FRAMES}}"}}}
+            Path(tmp, "i2v.json").write_text(json.dumps(graph))
+
+            class Handler(BaseHTTPRequestHandler):
+                def log_message(self, *a):
+                    pass
+
+                def reply(self, data):
+                    self.send_response(200)
+                    self.end_headers()
+                    self.wfile.write(data if isinstance(data, bytes) else json.dumps(data).encode())
+
+                def do_POST(self):
+                    body = self.rfile.read(int(self.headers["Content-Length"]))
+                    calls.append((self.path, body))
+                    self.reply({"name": "ref.png", "subfolder": ""} if self.path == "/upload/image"
+                               else {"prompt_id": "abc"})
+
+                def do_GET(self):
+                    calls.append((self.path, b""))
+                    if self.path.startswith("/view"):
+                        return self.reply(b"video")
+                    out = {"9": {"images": [{"filename": "a.mp4", "subfolder": "", "type": "output"}]}}
+                    self.reply({"abc": {"status": {"completed": True}, "outputs": out}})
+
+            with HTTPServer(("127.0.0.1", 0), Handler) as server:
+                threading.Thread(target=server.serve_forever, daemon=True).start()
+                env = {"RF_COMFY_URL": f"http://127.0.0.1:{server.server_port}",
+                       "RF_COMFY_I2V_WORKFLOW": str(Path(tmp, "i2v.json"))}
+                plan = dict(characters=dict(maa=dict(image="maa.png", look="woman in a green sari")),
+                            scenes=[dict(text="x", character="maa", action="she turns to the camera")])
+                with patch.dict(os.environ, env):
+                    path = reel.footage("comfy", plan, 0, 3, Path(tmp), Path(tmp))
+                    self.assertEqual(path, reel.footage("comfy", plan, 0, 3, Path(tmp), Path(tmp)))
+                server.shutdown()
+            self.assertEqual(path.read_bytes(), b"video")
+            sent = [json.loads(b) for p, b in calls if p == "/prompt"]
+            self.assertEqual(len(sent), 1)
+            self.assertEqual(sent[0]["prompt"]["1"]["inputs"]["image"], "ref.png")
+            self.assertEqual(sent[0]["prompt"]["2"]["inputs"]["length"], 73)
+            self.assertIn("green sari", sent[0]["prompt"]["2"]["inputs"]["text"])
+            with self.assertRaises(ValueError):
+                reel.footage("mpt", plan, 0, 3, Path(tmp), Path(tmp))
 
 
 if __name__ == "__main__":

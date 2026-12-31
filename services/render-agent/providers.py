@@ -90,8 +90,8 @@ def cloudflare_image(prompt, seed):
     return raw
 
 
-def workflow_bytes(mode):
-    name = "RF_COMFY_VIDEO_WORKFLOW" if mode == "AI video" else "RF_COMFY_IMAGE_WORKFLOW"
+def workflow_bytes(mode, name=None):
+    name = name or ("RF_COMFY_VIDEO_WORKFLOW" if mode == "AI video" else "RF_COMFY_IMAGE_WORKFLOW")
     path = os.getenv(name)
     if not path:
         raise ValueError(f"Set {name} to an exported ComfyUI API workflow on the agent")
@@ -123,11 +123,29 @@ def substitute(value, replacements):
     return value
 
 
-def comfy_media(prompt, seed, mode, raw_workflow, seconds=5):
+def comfy_upload(path):
+    """Put a reference image in ComfyUI's input folder and return the name LoadImage expects."""
+    url = service_url(os.getenv("RF_COMFY_URL", "http://127.0.0.1:8188"), localhost_only=True)
+    raw = Path(path).read_bytes()
+    if len(raw) > MAX_MEDIA:
+        raise ValueError("Reference image exceeds 20 MB")
+    validated_image(raw)
+    name = "rf-" + hashlib.sha256(raw).hexdigest()[:24] + Path(path).suffix.lower()
+    res = read_json(request("POST", url + "/upload/image", files={"image": (name, raw)},
+                            data={"type": "input", "overwrite": "true"}))
+    stored, folder = res.get("name"), res.get("subfolder") or ""
+    if not isinstance(stored, str) or not isinstance(folder, str) or not stored:
+        raise ValueError("ComfyUI did not accept the reference image")
+    return f"{folder}/{stored}" if folder else stored
+
+
+def comfy_media(prompt, seed, mode, raw_workflow, seconds=5, image=None):
     url = service_url(os.getenv("RF_COMFY_URL", "http://127.0.0.1:8188"), localhost_only=True)
     replacements = {"{{PROMPT}}": prompt, "{{SEED}}": seed,
                     "{{WIDTH}}": 576, "{{HEIGHT}}": 1024, "{{SECONDS}}": seconds,
                     "{{FRAMES}}": seconds * 24 + 1}
+    if image:
+        replacements["{{IMAGE}}"] = image
     graph = substitute(read_json(raw_workflow), replacements)
     client_id = str(uuid.uuid4())
     result = read_json(request("POST", url + "/prompt", json={"prompt": graph, "client_id": client_id}))
